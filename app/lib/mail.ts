@@ -426,7 +426,7 @@ export async function sendPurchaseConfirmationEmail(data: OrderEmailData) {
               </p>
 
               <a href="${WORKSPACE_CTA_URL}" style="display: inline-block; background-color: #0f172a; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; padding: 11px 24px; border-radius: 8px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);">
-                Launch Dashboard &rarr;
+                Launch website &rarr;
               </a>
 
               <!-- Minimal Footer -->
