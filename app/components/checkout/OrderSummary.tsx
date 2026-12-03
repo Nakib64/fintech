@@ -1,9 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import RevealOnScroll from "../RevealOnScroll";
 import { Plan } from "../../lib/plans";
+import {
+  StripeLogo,
+  VisaLogo,
+  MastercardLogo,
+  AmexLogo,
+  PaymentBadge,
+} from "../PaymentLogos";
 
 interface OrderSummaryProps {
   selectedPlan: Plan;
@@ -131,6 +137,20 @@ export default function OrderSummary({ selectedPlan }: OrderSummaryProps) {
           <span className="text-[11px] sm:text-[12px] uppercase tracking-wider font-bold text-on-surface block">
             Payment Security &amp; Compliance
           </span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <PaymentBadge className="px-2 py-1" title="Stripe">
+              <StripeLogo className="h-3.5 w-auto" />
+            </PaymentBadge>
+            <PaymentBadge className="px-2 py-1" title="Visa">
+              <VisaLogo className="h-2.5 w-auto" />
+            </PaymentBadge>
+            <PaymentBadge className="px-2 py-1" title="Mastercard">
+              <MastercardLogo className="h-3 w-auto" />
+            </PaymentBadge>
+            <PaymentBadge className="px-2 py-1" title="American Express">
+              <AmexLogo className="h-3 w-auto" />
+            </PaymentBadge>
+          </div>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
             <div className="p-3 sm:p-4 bg-surface-container-lowest rounded-md sm:rounded-xl border border-outline-variant/20">
               <div className="flex items-center gap-1.5 text-primary mb-1">
