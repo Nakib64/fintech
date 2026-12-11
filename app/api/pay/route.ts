@@ -1,5 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import crypto from "crypto";
+import type Stripe from "stripe";
 import { getStripeClient, getStripeConfig } from "../../lib/stripe";
 
 function generateNumericOrderNo(): string {
@@ -54,9 +55,7 @@ function classifyCashAppServerError(err: unknown): {
   if (
     lower.includes("capability") ||
     lower.includes("not activated") ||
-    lower.includes("is invalid") ||
-    lower.includes("cashapp") ||
-    lower.includes("payment_method_types")
+    (lower.includes("cashapp") && lower.includes("invalid"))
   ) {
     return {
       errorCode: "CASHAPP_NOT_ACTIVE",
@@ -270,10 +269,10 @@ export async function POST(request: Request) {
       }
     }
 
-    const baseParams = {
+    const baseParams: Stripe.PaymentIntentCreateParams = {
       amount: amountCents,
       currency: "usd",
-      payment_method_types: ["cashapp"],
+      allowed_payment_method_types: ["cashapp"],
       description: `ASHIVOX LLC - Order ${cleanOrderNo}`,
       metadata: {
         source: "calculator-pay",
@@ -283,16 +282,22 @@ export async function POST(request: Request) {
       },
     };
 
-    let intent;
+    let intent: Stripe.PaymentIntent | undefined;
     let finalCustomerId = resolvedCustomerId || null;
 
     if (resolvedCustomerId) {
       try {
-        intent = await stripe.paymentIntents.create({
+        const candidate = await stripe.paymentIntents.create({
           ...baseParams,
           customer: resolvedCustomerId,
           setup_future_usage: "on_session",
         });
+        if (candidate.payment_method_types.includes("cashapp")) {
+          intent = candidate;
+        } else {
+          await stripe.paymentIntents.cancel(candidate.id).catch(() => {});
+          finalCustomerId = null;
+        }
       } catch (onSessionErr) {
         // Live accounts without saved-mandate permission may reject setup_future_usage; fall back to one-time Cash App Pay
         console.warn("[CashApp /api/pay] Retrying without setup_future_usage:", onSessionErr);
