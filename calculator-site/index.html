@@ -3,30 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Quick Amount Calculator</title>
-  <meta name="description" content="Calculate your exact USD amount and proceed seamlessly to Cash App Pay checkout." />
+  <title>Cash App Pay</title>
+  <meta name="description" content="Enter an amount to continue to secure Cash App Pay checkout." />
   <style>
     :root {
-      --bg-canvas: #ffffff;
-      --glass-card: rgba(255, 255, 255, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.95);
-      --glass-stroke: rgba(148, 163, 184, 0.22);
-      --screen-bg: rgba(248, 250, 252, 0.78);
-      --screen-border: rgba(203, 213, 225, 0.65);
-      --text-main: #0f172a;
-      --text-secondary: #475569;
-      --text-dim: #64748b;
-      --key-num: rgba(255, 255, 255, 0.88);
-      --key-num-hover: rgba(255, 255, 255, 1);
-      --key-fn: rgba(241, 245, 249, 0.82);
-      --key-fn-hover: rgba(226, 232, 240, 0.92);
-      --key-op: rgba(240, 253, 244, 0.88);
-      --key-op-hover: rgba(220, 252, 231, 0.98);
-      --primary-light: #86efac;
-      --primary: #4ade80;
-      --primary-strong: #22c55e;
-      --primary-ink: #052e16;
-      --primary-text: #16a34a;
+      --bg-cash: #00d632;
+      --bg-cash-deep: #00c42d;
+      --pill-bg: rgba(0, 0, 0, 0.16);
+      --key-bg: rgba(255, 255, 255, 0.17);
+      --key-hover: rgba(255, 255, 255, 0.24);
+      --key-active: rgba(255, 255, 255, 0.32);
+      --btn-pay: #0e0f11;
+      --btn-pay-hover: #1c1e22;
+      --text-white: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.84);
     }
 
     * {
@@ -38,7 +28,7 @@
     html {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-canvas);
+      background-color: var(--bg-cash);
     }
 
     body {
@@ -47,619 +37,411 @@
       width: 100%;
       min-height: 100vh;
       min-height: 100dvh;
-      background-color: var(--bg-canvas);
+      background-color: var(--bg-cash);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      color: var(--text-main);
+      color: var(--text-white);
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
       overflow-x: hidden;
     }
 
-    /* Subtle frosted ambient blobs on pure white background so glassmorphism pops cleanly */
-    .ambient-layer {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .blob {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(85px);
-      opacity: 0.55;
-    }
-
-    .blob-1 {
-      width: 340px;
-      height: 340px;
-      background: #bbf7d0;
-      top: -80px;
-      right: -70px;
-    }
-
-    .blob-2 {
-      width: 300px;
-      height: 300px;
-      background: #dcfce7;
-      bottom: -80px;
-      left: -60px;
-    }
-
-    .blob-3 {
-      width: 240px;
-      height: 240px;
-      background: #e2e8f0;
-      top: 45%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      opacity: 0.45;
-    }
-
     .page-wrap {
-      position: relative;
-      z-index: 1;
       width: 100%;
-      max-width: 410px;
-      padding: 14px;
+      max-width: 430px;
+      min-height: 100dvh;
+      padding: 24px 20px 26px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100dvh;
-      transition: max-width 0.25s ease;
     }
 
     .calc-card {
       width: 100%;
-      background: var(--glass-card);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
-      border: 1px solid var(--glass-border);
-      border-radius: 24px;
-      padding: 18px 16px;
-      box-shadow:
-        0 0 0 1px var(--glass-stroke),
-        0 20px 55px rgba(15, 23, 42, 0.07),
-        0 6px 24px rgba(74, 222, 128, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 1);
       display: flex;
       flex-direction: column;
-      gap: 13px;
-    }
-
-    /* Top Bar */
-    .calc-topbar {
-      display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 0 4px;
+      justify-content: center;
+      gap: 20px;
     }
 
-    .brand-chip {
+    /* Header & Secure Payment pill */
+    .header-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text-white);
+      line-height: 1.15;
+    }
+
+    .secure-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: -0.1px;
-      color: var(--text-secondary);
-    }
-
-    .brand-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--primary);
-      box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
-    }
-
-    .currency-pill {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      color: #15803d;
-      background: rgba(220, 252, 231, 0.85);
-      border: 1px solid rgba(134, 239, 172, 0.8);
-      padding: 4px 11px;
+      padding: 6px 14px;
       border-radius: 999px;
+      background: var(--pill-bg);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-white);
+      line-height: 1;
     }
 
-    /* Glass LCD Display */
-    .calc-screen {
-      background: var(--screen-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--screen-border);
-      border-radius: 16px;
-      padding: 16px 18px 14px 18px;
+    .secure-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-white);
+      flex-shrink: 0;
+    }
+
+    /* Centered Amount Display */
+    .amount-block {
+      width: 100%;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      justify-content: space-between;
-      min-height: 112px;
-      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.04);
-      overflow: hidden;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0 4px;
     }
 
-    .expr-line {
-      width: 100%;
-      text-align: right;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-dim);
-      min-height: 20px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-variant-numeric: tabular-nums;
+    .amount-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
     }
 
     .amount-row {
-      width: 100%;
-      display: flex;
-      align-items: baseline;
-      justify-content: flex-end;
-      gap: 6px;
-      margin-top: 6px;
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .amount-symbol {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--primary-text);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-top: 4px;
+      color: var(--text-white);
     }
 
     .amount-value {
-      font-size: clamp(36px, 9vw, 46px);
-      font-weight: 800;
-      line-height: 1.05;
-      letter-spacing: -1.2px;
-      color: var(--text-main);
+      font-size: clamp(46px, 14vw, 60px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -1.5px;
+      color: var(--text-white);
       font-variant-numeric: tabular-nums;
-      max-width: 100%;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
-    /* Quick Preset Pills */
-    .quick-presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    .preset-btn {
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid rgba(203, 213, 225, 0.65);
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: var(--text-secondary);
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .preset-btn:hover {
-      background: rgba(220, 252, 231, 0.85);
-      border-color: var(--primary);
-      color: #15803d;
-    }
-
-    .preset-btn:active {
-      transform: scale(0.96);
-    }
-
-    /* Calculator Keypad */
+    /* 3x4 Translucent Cash App Keypad */
     .keypad {
+      width: 100%;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 6px;
     }
 
     .key {
-      height: 56px;
-      border: 1px solid rgba(203, 213, 225, 0.55);
+      height: 60px;
+      border: 0;
       border-radius: 14px;
-      font-size: 20px;
-      font-weight: 700;
+      background: var(--key-bg);
+      color: var(--text-white);
+      font-size: 24px;
+      font-weight: 500;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.08s ease, background-color 0.14s ease;
       font-variant-numeric: tabular-nums;
     }
 
+    .key:hover {
+      background: var(--key-hover);
+    }
+
     .key:active {
-      transform: scale(0.95);
+      transform: scale(0.96);
+      background: var(--key-active);
     }
 
-    .key-num {
-      background: var(--key-num);
-      color: var(--text-main);
+    .key-back svg {
+      width: 24px;
+      height: 24px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
-    .key-num:hover {
-      background: var(--key-num-hover);
-      border-color: rgba(148, 163, 184, 0.55);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    /* Bottom Action Area */
+    .action-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
     }
 
-    .key-fn {
-      background: var(--key-fn);
-      color: var(--text-secondary);
-      font-size: 14.5px;
-      font-weight: 700;
-    }
-
-    .key-fn:hover {
-      background: var(--key-fn-hover);
-      color: var(--text-main);
-    }
-
-    .key-op {
-      background: var(--key-op);
-      color: var(--primary-text);
-      font-size: 22px;
-      border-color: rgba(134, 239, 172, 0.6);
-    }
-
-    .key-op:hover,
-    .key-op.active {
-      background: #bbf7d0;
-      border-color: var(--primary-strong);
-      color: var(--primary-ink);
-    }
-
-    .key-eq {
-      background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
-      color: var(--primary-ink);
-      font-size: 24px;
-      font-weight: 800;
-      border-color: rgba(74, 222, 128, 0.7);
-      box-shadow: 0 6px 16px rgba(74, 222, 128, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-    }
-
-    .key-eq:hover {
-      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
-    }
-
-    /* Validation notice */
-    .status-hint {
-      text-align: center;
-      font-size: 12px;
-      min-height: 18px;
-      color: #dc2626;
-      font-weight: 600;
-      transition: opacity 0.2s ease;
-    }
-
-    /* Primary Light-Green Pay Button */
     .pay-btn {
       width: 100%;
-      height: 56px;
-      border: 1px solid rgba(74, 222, 128, 0.75);
-      border-radius: 15px;
-      background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
-      color: var(--primary-ink);
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.2px;
+      height: 54px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--btn-pay);
+      color: var(--text-white);
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      box-shadow:
-        0 10px 26px rgba(74, 222, 128, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7);
-      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.15s ease, opacity 0.2s ease;
+      transition: transform 0.1s ease, background-color 0.15s ease;
     }
 
-    .pay-btn:hover:not(:disabled) {
-      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
-      transform: translateY(-1px);
-      box-shadow:
-        0 14px 32px rgba(34, 197, 94, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    .pay-btn:hover {
+      background: var(--btn-pay-hover);
     }
 
-    .pay-btn:active:not(:disabled) {
-      transform: scale(0.98);
+    .pay-btn:active {
+      transform: scale(0.985);
     }
 
-    .pay-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      box-shadow: none;
+    .status-hint {
+      min-height: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-align: center;
+      display: none;
     }
 
-    .pay-badge-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      background: var(--primary-ink);
-      color: var(--primary-light);
-      font-size: 14px;
-      font-weight: 900;
+    .status-hint.visible {
+      display: inline-block;
     }
 
     .foot-note {
-      text-align: center;
-      font-size: 11.5px;
-      color: var(--text-dim);
-      font-weight: 500;
       margin-top: 2px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.35;
     }
 
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
     }
 
     .shake {
       animation: shake 0.28s ease-in-out;
     }
 
-    /* Small-height mobile screens */
-    @media (max-height: 670px) and (max-width: 767px) {
-      .key { height: 48px; font-size: 18px; }
-      .calc-screen { min-height: 94px; padding: 12px 14px; }
+    /* Compact height phones */
+    @media (max-height: 670px) and (max-width: 639px) {
+      .page-wrap { padding: 14px 18px 18px; }
+      .calc-card { gap: 14px; }
+      .key { height: 52px; font-size: 22px; }
       .pay-btn { height: 50px; }
-      .calc-card { gap: 10px; padding: 14px; }
+      .amount-value { font-size: 46px; }
     }
 
     /* Tablet & Laptop/Desktop (640px+ width, 540px+ height):
        Takes 60% of viewport height with proportional width based on height;
-       mobile (< 640px) and short landscape phones keep the compact mobile layout unchanged */
+       mobile keeps the edge-to-edge full-screen layout unchanged */
     @media (min-width: 640px) and (min-height: 540px) {
-      .blob-1 {
-        width: clamp(360px, 44dvh, 660px);
-        height: clamp(360px, 44dvh, 660px);
-        top: -10dvh;
-        right: -6vw;
-      }
-
-      .blob-2 {
-        width: clamp(320px, 40dvh, 600px);
-        height: clamp(320px, 40dvh, 600px);
-        bottom: -10dvh;
-        left: -6vw;
-      }
-
-      .blob-3 {
-        width: clamp(260px, 32dvh, 480px);
-        height: clamp(260px, 32dvh, 480px);
-      }
-
       .page-wrap {
         width: auto;
         max-width: none;
+        min-height: 100dvh;
         padding: 0 24px;
       }
 
       .calc-card {
-        --card-h: clamp(380px, 60vh, 960px);
-        --card-h: clamp(380px, 60dvh, 960px);
-        --card-w: min(calc(var(--card-h) * 0.9), 92vw);
+        --card-h: clamp(390px, 60vh, 960px);
+        --card-h: clamp(390px, 60dvh, 960px);
+        --card-w: min(calc(var(--card-h) * 0.88), 92vw);
         width: var(--card-w);
         height: var(--card-h);
         container-type: size;
+        justify-content: space-between;
+        gap: calc(var(--card-h) * 0.02);
+        padding: calc(var(--card-h) * 0.042) calc(var(--card-h) * 0.045);
         border-radius: clamp(20px, calc(var(--card-h) * 0.042), 38px);
-        padding: calc(var(--card-h) * 0.026) calc(var(--card-h) * 0.034);
-        gap: calc(var(--card-h) * 0.0115);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.14);
       }
 
-      .calc-topbar {
+      .header-group {
         flex: 0 0 auto;
-        min-height: 4.2cqh;
-        padding: 0 0.4cqh;
+        gap: 1.5cqh;
       }
 
-      .brand-chip {
-        font-size: clamp(12px, min(2.35cqh, 3cqw), 22px);
-        gap: clamp(6px, 1.2cqh, 12px);
+      .brand-title {
+        font-size: clamp(20px, min(4.3cqh, 5.4cqw), 40px);
       }
 
-      .brand-dot {
-        width: clamp(8px, 1.5cqh, 14px);
-        height: clamp(8px, 1.5cqh, 14px);
+      .secure-pill {
+        font-size: clamp(11px, min(2.1cqh, 2.7cqw), 18px);
+        padding: 0.9cqh 2.2cqh;
+        gap: 1.1cqh;
       }
 
-      .currency-pill {
-        font-size: clamp(10px, min(1.85cqh, 2.4cqw), 17px);
-        padding: 0.55cqh 1.7cqh;
+      .secure-dot {
+        width: clamp(6px, 1.1cqh, 10px);
+        height: clamp(6px, 1.1cqh, 10px);
       }
 
-      .calc-screen {
-        flex: 1.95 1 0;
-        min-height: 0;
-        padding: 1.8cqh 3cqh 1.5cqh;
-        border-radius: clamp(14px, 2.8cqh, 28px);
+      .amount-block {
+        flex: 0 0 auto;
+        margin: 0;
+        gap: 0.8cqh;
       }
 
-      .expr-line {
-        font-size: clamp(11px, min(2.2cqh, 2.7cqw), 20px);
-        min-height: 2.8cqh;
-      }
-
-      .amount-row {
-        margin-top: 0.5cqh;
-        gap: 1cqh;
+      .amount-label {
+        font-size: clamp(10px, min(1.85cqh, 2.3cqw), 16px);
       }
 
       .amount-symbol {
-        font-size: clamp(20px, min(4.4cqh, 5.6cqw), 42px);
+        font-size: clamp(20px, min(4.5cqh, 5.6cqw), 44px);
+        margin-top: 0.6cqh;
       }
 
       .amount-value {
-        font-size: clamp(28px, min(8.2cqh, 11.5cqw), 78px);
-      }
-
-      .quick-presets {
-        flex: 0.68 1 0;
-        min-height: 0;
-        grid-template-rows: 1fr;
-        gap: 1.4cqh;
-      }
-
-      .preset-btn {
-        height: 100%;
-        border-radius: clamp(9px, 1.8cqh, 18px);
-        font-size: clamp(11.5px, min(2.25cqh, 2.8cqw), 20px);
+        font-size: clamp(34px, min(9.4cqh, 12.2cqw), 86px);
       }
 
       .keypad {
-        flex: 5.2 1 0;
+        flex: 4.5 1 0;
         min-height: 0;
-        grid-template-rows: repeat(5, 1fr);
-        gap: 1.2cqh;
+        margin-top: 0;
+        grid-template-rows: repeat(4, 1fr);
+        gap: 1.6cqh;
       }
 
       .key {
         height: 100%;
-        border-radius: clamp(11px, 2.3cqh, 22px);
-        font-size: clamp(16px, min(3.5cqh, 4.4cqw), 34px);
+        border-radius: clamp(11px, 2.4cqh, 22px);
+        font-size: clamp(18px, min(4cqh, 5cqw), 36px);
       }
 
-      .key-fn {
-        font-size: clamp(13px, min(2.55cqh, 3.3cqw), 24px);
+      .key-back svg {
+        width: clamp(18px, 4cqh, 34px);
+        height: clamp(18px, 4cqh, 34px);
       }
 
-      .key-op {
-        font-size: clamp(18px, min(4cqh, 4.8cqw), 38px);
-      }
-
-      .key-eq {
-        font-size: clamp(19px, min(4.3cqh, 5cqw), 40px);
-      }
-
-      .status-hint {
-        flex: 0 0 auto;
-        min-height: 2.2cqh;
-        font-size: clamp(10.5px, min(1.9cqh, 2.4cqw), 16px);
-        line-height: 1.15;
-      }
-
-      .pay-btn {
-        flex: 0.95 1 0;
+      .action-group {
+        flex: 1.45 1 0;
         min-height: 0;
-        height: auto;
-        border-radius: clamp(13px, 2.6cqh, 24px);
-        font-size: clamp(15px, min(3cqh, 3.8cqw), 26px);
+        justify-content: flex-end;
+        margin-top: 0;
         gap: 1.4cqh;
       }
 
-      .pay-badge-icon {
-        width: clamp(22px, 4cqh, 36px);
-        height: clamp(22px, 4cqh, 36px);
-        border-radius: clamp(6px, 1.1cqh, 11px);
-        font-size: clamp(12px, 2.2cqh, 20px);
+      .pay-btn {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: 10.5cqh;
+        height: auto;
+        border-radius: clamp(12px, 2.4cqh, 22px);
+        font-size: clamp(15px, min(2.9cqh, 3.6cqw), 26px);
+      }
+
+      .status-hint {
+        font-size: clamp(10.5px, min(1.85cqh, 2.4cqw), 15px);
       }
 
       .foot-note {
         flex: 0 0 auto;
-        min-height: 2.2cqh;
         margin-top: 0;
-        font-size: clamp(10px, min(1.85cqh, 2.4cqw), 15px);
-        line-height: 1.15;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        font-size: clamp(10.5px, min(1.9cqh, 2.4cqw), 16px);
       }
     }
   </style>
 </head>
 <body>
-  <div class="ambient-layer" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-  </div>
   <main class="page-wrap">
-    <section class="calc-card" aria-label="Amount Calculator">
-      <div class="calc-topbar">
-        <div class="brand-chip">
-          <span class="brand-dot"></span>
-          <span>Express Pay Calculator</span>
+    <section class="calc-card" aria-label="Cash App Pay Amount Entry">
+      <div class="header-group">
+        <h1 class="brand-title">Cash App Pay</h1>
+        <div class="secure-pill">
+          <span class="secure-dot"></span>
+          <span>Secure Payment</span>
         </div>
-        <span class="currency-pill">USD</span>
       </div>
 
-      <div class="calc-screen" id="screenBox">
-        <div class="expr-line" id="exprDisplay">Enter or calculate amount</div>
+      <div class="amount-block" id="amountBlock">
+        <div class="amount-label">AMOUNT</div>
         <div class="amount-row">
           <span class="amount-symbol">$</span>
-          <span class="amount-value" id="amountDisplay">0</span>
+          <span class="amount-value" id="amountDisplay">0.00</span>
         </div>
       </div>
 
-      <div class="quick-presets" aria-label="Quick amounts">
-        <button type="button" class="preset-btn" data-preset="4.99">$4.99</button>
-        <button type="button" class="preset-btn" data-preset="10">$10</button>
-        <button type="button" class="preset-btn" data-preset="25">$25</button>
-        <button type="button" class="preset-btn" data-preset="50">$50</button>
+      <div class="keypad" role="group" aria-label="Numeric Keypad">
+        <button type="button" class="key" data-digit="1">1</button>
+        <button type="button" class="key" data-digit="2">2</button>
+        <button type="button" class="key" data-digit="3">3</button>
+
+        <button type="button" class="key" data-digit="4">4</button>
+        <button type="button" class="key" data-digit="5">5</button>
+        <button type="button" class="key" data-digit="6">6</button>
+
+        <button type="button" class="key" data-digit="7">7</button>
+        <button type="button" class="key" data-digit="8">8</button>
+        <button type="button" class="key" data-digit="9">9</button>
+
+        <button type="button" class="key" data-digit=".">.</button>
+        <button type="button" class="key" data-digit="0">0</button>
+        <button type="button" class="key key-back" data-action="backspace" aria-label="Backspace">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 6H9.5a2 2 0 0 0-1.56.75L3 12l4.94 5.25A2 2 0 0 0 9.5 18H21a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 21 6Z" />
+            <path d="m17 10-4 4" />
+            <path d="m13 10 4 4" />
+          </svg>
+        </button>
       </div>
 
-      <div class="keypad" role="group" aria-label="Calculator keys">
-        <button type="button" class="key key-fn" data-action="clear">AC</button>
-        <button type="button" class="key key-fn" data-action="backspace">DEL</button>
-        <button type="button" class="key key-fn" data-op="%">%</button>
-        <button type="button" class="key key-op" data-op="/">&divide;</button>
-
-        <button type="button" class="key key-num" data-digit="7">7</button>
-        <button type="button" class="key key-num" data-digit="8">8</button>
-        <button type="button" class="key key-num" data-digit="9">9</button>
-        <button type="button" class="key key-op" data-op="*">&times;</button>
-
-        <button type="button" class="key key-num" data-digit="4">4</button>
-        <button type="button" class="key key-num" data-digit="5">5</button>
-        <button type="button" class="key key-num" data-digit="6">6</button>
-        <button type="button" class="key key-op" data-op="-">&minus;</button>
-
-        <button type="button" class="key key-num" data-digit="1">1</button>
-        <button type="button" class="key key-num" data-digit="2">2</button>
-        <button type="button" class="key key-num" data-digit="3">3</button>
-        <button type="button" class="key key-op" data-op="+">+</button>
-
-        <button type="button" class="key key-num" data-digit="00">00</button>
-        <button type="button" class="key key-num" data-digit="0">0</button>
-        <button type="button" class="key key-num" data-digit=".">.</button>
-        <button type="button" class="key key-eq" data-action="equals">=</button>
+      <div class="action-group">
+        <div class="status-hint" id="statusHint" role="status" aria-live="polite"></div>
+        <button type="button" class="pay-btn" id="payBtn">Pay</button>
+        <div class="foot-note">You will continue to our secure marketplace checkout.</div>
       </div>
-
-      <div class="status-hint" id="statusHint"></div>
-
-      <button type="button" class="pay-btn" id="payBtn" disabled>
-        <span class="pay-badge-icon">$</span>
-        <span id="payBtnLabel">Pay $0.00</span>
-        <span>&rarr;</span>
-      </button>
-
-      <div class="foot-note">Secured via ASHIVOX LLC &bull; Instant Cash App Pay</div>
     </section>
   </main>
 
   <script>
     (function () {
-      // Production target checkout URL on ashivox.net.
-      // When previewed locally (localhost / 127.0.0.1 / file://), automatically routes to local port 3000 unless overridden via ?target=...
       const urlParams = new URLSearchParams(window.location.search);
       const isLocal =
         window.location.hostname === "localhost" ||
@@ -670,178 +452,87 @@
         (isLocal ? "http://localhost:3000/pay" : "https://www.ashivox.net/pay");
 
       const amountDisplay = document.getElementById("amountDisplay");
-      const exprDisplay = document.getElementById("exprDisplay");
+      const amountBlock = document.getElementById("amountBlock");
       const payBtn = document.getElementById("payBtn");
-      const payBtnLabel = document.getElementById("payBtnLabel");
       const statusHint = document.getElementById("statusHint");
-      const screenBox = document.getElementById("screenBox");
 
-      let currentInput = "0";
-      let previousValue = null;
-      let pendingOp = null;
-      let justEvaluated = false;
+      let typedInput = "";
 
-      function opSymbol(op) {
-        if (op === "/") return "\u00f7";
-        if (op === "*") return "\u00d7";
-        if (op === "-") return "\u2212";
-        return op;
-      }
-
-      function compute(a, b, op) {
-        if (op === "+") return a + b;
-        if (op === "-") return a - b;
-        if (op === "*") return a * b;
-        if (op === "/") return b === 0 ? 0 : a / b;
-        if (op === "%") return a * (b / 100);
-        return b;
-      }
-
-      function formatCentsSafe(num) {
-        if (!Number.isFinite(num) || num < 0) return 0;
-        return Math.round(num * 100) / 100;
-      }
-
-      function getResolvedAmount() {
-        const currentNum = parseFloat(currentInput) || 0;
-        if (previousValue !== null && pendingOp) {
-          return formatCentsSafe(compute(previousValue, currentNum, pendingOp));
-        }
-        return formatCentsSafe(currentNum);
-      }
-
-      function clearHint() {
-        statusHint.textContent = "";
-      }
-
-      function updateUI() {
-        amountDisplay.textContent = currentInput;
-
-        if (previousValue !== null && pendingOp) {
-          exprDisplay.textContent = `${previousValue} ${opSymbol(pendingOp)}`;
+      function showHint(msg) {
+        if (!msg) {
+          statusHint.textContent = "";
+          statusHint.classList.remove("visible");
         } else {
-          exprDisplay.textContent = "Enter or calculate amount";
+          statusHint.textContent = msg;
+          statusHint.classList.add("visible");
         }
-
-        const resolved = getResolvedAmount();
-        payBtnLabel.textContent = `Pay $${resolved.toFixed(2)}`;
-        payBtn.disabled = resolved < 0.5;
-
-        document.querySelectorAll(".key-op").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.op === pendingOp);
-        });
       }
 
-      function appendDigit(d) {
-        clearHint();
-        if (justEvaluated) {
-          currentInput = d === "." ? "0." : d === "00" ? "0" : d;
-          justEvaluated = false;
-          updateUI();
+      function updateDisplay() {
+        amountDisplay.textContent = typedInput || "0.00";
+      }
+
+      function appendChar(ch) {
+        showHint("");
+
+        if (ch === ".") {
+          if (!typedInput) {
+            typedInput = "0.";
+          } else if (!typedInput.includes(".")) {
+            typedInput += ".";
+          }
+          updateDisplay();
           return;
         }
 
-        if (d === ".") {
-          if (currentInput.includes(".")) return;
-          currentInput = currentInput + ".";
-          updateUI();
-          return;
-        }
-
-        if (currentInput.includes(".")) {
-          const decimals = currentInput.split(".")[1] || "";
+        if (typedInput.includes(".")) {
+          const decimals = typedInput.split(".")[1] || "";
           if (decimals.length >= 2) return;
-        }
-
-        if (currentInput === "0") {
-          if (d === "0" || d === "00") return;
-          currentInput = d;
-        } else if (currentInput.length < 10) {
-          currentInput += d;
-        }
-        updateUI();
-      }
-
-      function handleOperator(op) {
-        clearHint();
-        const curr = parseFloat(currentInput) || 0;
-
-        if (op === "%" && previousValue === null) {
-          const pct = formatCentsSafe(curr / 100);
-          currentInput = String(pct);
-          justEvaluated = true;
-          updateUI();
+          typedInput += ch;
+          updateDisplay();
           return;
         }
 
-        if (previousValue !== null && pendingOp && !justEvaluated) {
-          const res = formatCentsSafe(compute(previousValue, curr, pendingOp));
-          previousValue = res;
-          currentInput = "0";
-        } else {
-          previousValue = curr;
-          currentInput = "0";
-        }
-
-        pendingOp = op;
-        justEvaluated = false;
-        updateUI();
-      }
-
-      function handleEquals() {
-        clearHint();
-        if (previousValue === null || !pendingOp) {
-          const val = formatCentsSafe(parseFloat(currentInput) || 0);
-          currentInput = String(val);
-          justEvaluated = true;
-          updateUI();
+        if (typedInput === "0") {
+          typedInput = ch === "0" ? "0" : ch;
+          updateDisplay();
           return;
         }
 
-        const curr = parseFloat(currentInput) || 0;
-        const result = formatCentsSafe(compute(previousValue, curr, pendingOp));
-        exprDisplay.textContent = `${previousValue} ${opSymbol(pendingOp)} ${curr} =`;
-        currentInput = String(result);
-        previousValue = null;
-        pendingOp = null;
-        justEvaluated = true;
+        if (typedInput.length >= 6) return;
+        const candidate = typedInput + ch;
+        if (Number(candidate) > 50000) return;
 
-        amountDisplay.textContent = currentInput;
-        payBtnLabel.textContent = `Pay $${result.toFixed(2)}`;
-        payBtn.disabled = result < 0.5;
-        document.querySelectorAll(".key-op").forEach((b) => b.classList.remove("active"));
-      }
-
-      function handleClear() {
-        clearHint();
-        currentInput = "0";
-        previousValue = null;
-        pendingOp = null;
-        justEvaluated = false;
-        updateUI();
+        typedInput = candidate;
+        updateDisplay();
       }
 
       function handleBackspace() {
-        clearHint();
-        if (justEvaluated) {
-          handleClear();
-          return;
-        }
-        if (currentInput.length <= 1) {
-          currentInput = "0";
-        } else {
-          currentInput = currentInput.slice(0, -1);
-        }
-        updateUI();
+        showHint("");
+        if (!typedInput) return;
+        typedInput = typedInput.slice(0, -1);
+        updateDisplay();
       }
 
-      function setPreset(val) {
-        clearHint();
-        previousValue = null;
-        pendingOp = null;
-        justEvaluated = false;
-        currentInput = String(val);
-        updateUI();
+      function handleClear() {
+        showHint("");
+        typedInput = "";
+        updateDisplay();
+      }
+
+      // Whole numbers automatically add .99 for checkout (e.g. 88 -> 88.99).
+      // If explicit non-zero cents were typed (e.g. 12.50), preserve them as typed.
+      function getCheckoutAmount() {
+        if (!typedInput) return 0;
+        const num = parseFloat(typedInput);
+        if (!Number.isFinite(num) || num <= 0) return 0;
+
+        const parts = typedInput.split(".");
+        const hasExplicitNonZeroCents =
+          parts.length === 2 && parts[1].length > 0 && Number(parts[1]) > 0;
+
+        const resolved = hasExplicitNonZeroCents ? num : Math.trunc(num) + 0.99;
+        return Math.round(resolved * 100) / 100;
       }
 
       function generateOrderNo() {
@@ -861,16 +552,25 @@
         return stamp + rand;
       }
 
+      function triggerInvalid(message) {
+        showHint(message);
+        amountBlock.classList.remove("shake");
+        void amountBlock.offsetWidth;
+        amountBlock.classList.add("shake");
+      }
+
       function proceedToCheckout() {
-        const amount = getResolvedAmount();
+        const amount = getCheckoutAmount();
+        if (amount <= 0) {
+          triggerInvalid("Please enter an amount.");
+          return;
+        }
         if (amount < 0.5 || amount > 50000) {
-          statusHint.textContent =
+          triggerInvalid(
             amount < 0.5
               ? "Minimum payable amount is $0.50 USD."
-              : "Maximum single payment is $50,000.00 USD.";
-          screenBox.classList.remove("shake");
-          void screenBox.offsetWidth;
-          screenBox.classList.add("shake");
+              : "Maximum single payment is $50,000.00 USD."
+          );
           return;
         }
 
@@ -885,37 +585,28 @@
         window.location.href = targetUrl.toString();
       }
 
-      // Click bindings
       document.querySelectorAll("[data-digit]").forEach((btn) => {
-        btn.addEventListener("click", () => appendDigit(btn.dataset.digit));
+        btn.addEventListener("click", () => appendChar(btn.dataset.digit));
       });
 
-      document.querySelectorAll("[data-op]").forEach((btn) => {
-        btn.addEventListener("click", () => handleOperator(btn.dataset.op));
-      });
+      document
+        .querySelector('[data-action="backspace"]')
+        .addEventListener("click", handleBackspace);
 
-      document.querySelectorAll("[data-preset]").forEach((btn) => {
-        btn.addEventListener("click", () => setPreset(btn.dataset.preset));
-      });
-
-      document.querySelector('[data-action="clear"]').addEventListener("click", handleClear);
-      document.querySelector('[data-action="backspace"]').addEventListener("click", handleBackspace);
-      document.querySelector('[data-action="equals"]').addEventListener("click", handleEquals);
       payBtn.addEventListener("click", proceedToCheckout);
 
-      // Keyboard support
       window.addEventListener("keydown", (e) => {
-        if (e.key >= "0" && e.key <= "9") appendDigit(e.key);
-        else if (e.key === ".") appendDigit(".");
-        else if (["+", "-", "*", "/", "%"].includes(e.key)) handleOperator(e.key);
-        else if (e.key === "Enter" || e.key === "=") {
-          e.preventDefault();
-          handleEquals();
-        } else if (e.key === "Backspace") handleBackspace();
+        if (e.key >= "0" && e.key <= "9") appendChar(e.key);
+        else if (e.key === ".") appendChar(".");
+        else if (e.key === "Backspace") handleBackspace();
         else if (e.key === "Escape" || e.key.toLowerCase() === "c") handleClear();
+        else if (e.key === "Enter") {
+          e.preventDefault();
+          proceedToCheckout();
+        }
       });
 
-      updateUI();
+      updateDisplay();
     })();
   </script>
 </body>

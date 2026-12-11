@@ -47,7 +47,7 @@ function toCustomerErrorMessage(raw: unknown, fallback: string): string {
   return msg;
 }
 
-const CUSTOMER_STORAGE_KEY = "ashivox_cashapp_cust";
+const CUSTOMER_STORAGE_KEY = "cashapp_checkout_cust";
 const QR_REFRESH_SECONDS = 10;
 
 let cachedStripePromise: {
@@ -640,8 +640,7 @@ export default function CashAppCheckout() {
               Payment Complete
             </h1>
             <p className="text-[14px] text-slate-600">
-              <strong className="text-slate-900">USD {paidDollars}</strong> has been paid to{" "}
-              <strong className="text-slate-900">ASHIVOX LLC</strong> via Cash App Pay.
+              <strong className="text-slate-900">USD {paidDollars}</strong> has been paid via Cash App Pay.
             </p>
           </div>
 
@@ -716,7 +715,7 @@ export default function CashAppCheckout() {
             </div>
 
             <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11.5px] text-slate-400">
-              <span>Merchant: <strong className="text-slate-600">ASHIVOX LLC</strong></span>
+              <span>Secure Checkout</span>
               <span>Cash App Pay</span>
             </div>
           </div>

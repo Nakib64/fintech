@@ -259,9 +259,9 @@ export async function POST(request: Request) {
 
       if (!resolvedCustomerId) {
         const customer = await stripe.customers.create({
-          name: "ASHIVOX Express Client",
+          name: "Express Checkout Client",
           metadata: {
-            source: "ashivox-pay",
+            source: "express-pay",
             orderNo: cleanOrderNo,
           },
         });
@@ -273,12 +273,11 @@ export async function POST(request: Request) {
       amount: amountCents,
       currency: "usd",
       allowed_payment_method_types: ["cashapp"],
-      description: `ASHIVOX LLC - Order ${cleanOrderNo}`,
+      description: `Cash App Pay - Order ${cleanOrderNo}`,
       metadata: {
         source: "calculator-pay",
         orderNo: cleanOrderNo,
         amountUsd: (amountCents / 100).toFixed(2),
-        companyName: "ASHIVOX LLC",
       },
     };
 

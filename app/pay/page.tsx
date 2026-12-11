@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import CashAppCheckout from "../components/pay/CashAppCheckout";
 
 export const metadata: Metadata = {
-  title: "Cash App Pay Express Checkout | ASHIVOX LLC",
-  description:
-    "Secure Cash App Pay instant settlement for ASHIVOX LLC.",
+  title: {
+    absolute: "Cash App Pay | Secure Checkout",
+  },
+  description: "Secure Cash App Pay instant checkout.",
 };
 
 export default function PayPage() {
