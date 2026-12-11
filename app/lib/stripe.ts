@@ -37,7 +37,7 @@ export function getStripeConfig(): StripeConfigStatus {
   const hasPublishableKey = Boolean(publishableKey);
   const hasWebhookSecret = Boolean(webhookSecret);
   const isConfigured = hasSecretKey;
-  const isLive = secretKey.startsWith("sk_live_");
+  const isLive = secretKey.startsWith("sk_live_") || secretKey.startsWith("rk_live_");
 
   // Use embedded checkout when explicitly desired (default) AND publishable key exists;
   // otherwise fall back cleanly to hosted checkout redirect which only needs secretKey.

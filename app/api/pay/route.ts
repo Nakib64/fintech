@@ -20,10 +20,76 @@ function generateNumericOrderNo(): string {
   return `${stamp}${tail}`;
 }
 
+function getRuntimePublishableKey(): string | null {
+  const env = process.env;
+  return (
+    env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"]?.trim() ||
+    env["STRIPE_PUBLISHABLE_KEY"]?.trim() ||
+    null
+  );
+}
+
+function getKeyModeMismatchMessage(publishableKey: string | null): string | null {
+  const secretKey = process.env["STRIPE_SECRET_KEY"]?.trim() || "";
+  if (!secretKey || !publishableKey) return null;
+
+  const secretLive = secretKey.startsWith("sk_live_") || secretKey.startsWith("rk_live_");
+  const secretTest = secretKey.startsWith("sk_test_") || secretKey.startsWith("rk_test_");
+  const pubLive = publishableKey.startsWith("pk_live_");
+  const pubTest = publishableKey.startsWith("pk_test_");
+
+  if ((secretLive || secretTest) && (pubLive || pubTest) && secretLive !== pubLive) {
+    return "Payment key mismatch: live and test keys are mixed. Update both keys to Live Mode and redeploy.";
+  }
+  return null;
+}
+
+function classifyCashAppServerError(err: unknown): {
+  errorCode: string;
+  error: string;
+} {
+  const msg = err instanceof Error ? err.message : "";
+  const lower = msg.toLowerCase();
+
+  if (
+    lower.includes("capability") ||
+    lower.includes("not activated") ||
+    lower.includes("is invalid") ||
+    lower.includes("cashapp") ||
+    lower.includes("payment_method_types")
+  ) {
+    return {
+      errorCode: "CASHAPP_NOT_ACTIVE",
+      error:
+        "Cash App Pay is not active on this live merchant account yet. Enable Cash App Pay in merchant settings (Live Mode).",
+    };
+  }
+
+  if (lower.includes("domain")) {
+    return {
+      errorCode: "DOMAIN_NOT_VERIFIED",
+      error:
+        "This website domain must be registered in merchant Payment Method Domains for live Cash App Pay.",
+    };
+  }
+
+  if (lower.includes("api key") || lower.includes("invalid api") || lower.includes("authentication")) {
+    return {
+      errorCode: "KEY_ERROR",
+      error: "Merchant payment credentials could not be authenticated in live mode.",
+    };
+  }
+
+  return {
+    errorCode: "CASHAPP_SESSION_ERROR",
+    error: "Unable to create Cash App Pay session. Please try again.",
+  };
+}
+
 /**
  * GET /api/pay
- * - Without query param: returns public Stripe publishable key & configuration status.
- * - With ?payment_intent=pi_...: polls live Cash App PaymentIntent status from Stripe.
+ * - Without query param: returns public publishable key & configuration status.
+ * - With ?payment_intent=pi_...: polls live Cash App PaymentIntent status from gateway.
  */
 export async function GET(request: Request) {
   await connection();
@@ -31,16 +97,18 @@ export async function GET(request: Request) {
   const paymentIntentId = url.searchParams.get("payment_intent")?.trim();
 
   const config = getStripeConfig();
-  const publishableKey =
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null;
+  const publishableKey = getRuntimePublishableKey();
+  const mismatchError = getKeyModeMismatchMessage(publishableKey);
 
   if (!paymentIntentId) {
     return NextResponse.json({
-      configured: config.isConfigured && Boolean(publishableKey),
+      configured: config.isConfigured && Boolean(publishableKey) && !mismatchError,
       hasSecretKey: config.hasSecretKey,
-      hasPublishableKey: config.hasPublishableKey,
+      hasPublishableKey: Boolean(publishableKey),
+      keyModeMatch: !mismatchError,
       isLive: config.isLive,
       publishableKey,
+      ...(mismatchError ? { errorCode: "KEY_MODE_MISMATCH", error: mismatchError } : {}),
     });
   }
 
@@ -121,14 +189,25 @@ export async function POST(request: Request) {
       generateNumericOrderNo();
 
     const stripe = getStripeClient();
-    const publishableKey =
-      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null;
+    const publishableKey = getRuntimePublishableKey();
 
     if (!stripe || !publishableKey) {
       return NextResponse.json(
         {
+          errorCode: "MISSING_CREDENTIALS",
           error:
             "Cash App Pay is temporarily unavailable. Server payment credentials are not configured.",
+        },
+        { status: 503 }
+      );
+    }
+
+    const mismatchError = getKeyModeMismatchMessage(publishableKey);
+    if (mismatchError) {
+      return NextResponse.json(
+        {
+          errorCode: "KEY_MODE_MISMATCH",
+          error: mismatchError,
         },
         { status: 503 }
       );
@@ -191,37 +270,64 @@ export async function POST(request: Request) {
       }
     }
 
-    const intent = await stripe.paymentIntents.create({
+    const baseParams = {
       amount: amountCents,
       currency: "usd",
-      allowed_payment_method_types: ["cashapp"],
+      payment_method_types: ["cashapp"],
       description: `ASHIVOX LLC - Order ${cleanOrderNo}`,
-      ...(resolvedCustomerId
-        ? { customer: resolvedCustomerId, setup_future_usage: "on_session" }
-        : {}),
       metadata: {
         source: "calculator-pay",
         orderNo: cleanOrderNo,
         amountUsd: (amountCents / 100).toFixed(2),
         companyName: "ASHIVOX LLC",
       },
-    });
+    };
+
+    let intent;
+    let finalCustomerId = resolvedCustomerId || null;
+
+    if (resolvedCustomerId) {
+      try {
+        intent = await stripe.paymentIntents.create({
+          ...baseParams,
+          customer: resolvedCustomerId,
+          setup_future_usage: "on_session",
+        });
+      } catch (onSessionErr) {
+        // Live accounts without saved-mandate permission may reject setup_future_usage; fall back to one-time Cash App Pay
+        console.warn("[CashApp /api/pay] Retrying without setup_future_usage:", onSessionErr);
+        finalCustomerId = null;
+      }
+    }
+
+    if (!intent) {
+      intent = await stripe.paymentIntents.create(baseParams);
+    }
+
+    if (!intent.payment_method_types.includes("cashapp")) {
+      return NextResponse.json(
+        {
+          errorCode: "CASHAPP_NOT_ACTIVE",
+          error:
+            "Cash App Pay is not active on this live merchant account yet. Enable Cash App Pay in merchant settings (Live Mode).",
+        },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
       alreadySettled: false,
       paymentIntentId: intent.id,
       clientSecret: intent.client_secret,
-      customerId: resolvedCustomerId || null,
+      customerId: finalCustomerId,
       amountCents: intent.amount,
       orderNo: cleanOrderNo,
       publishableKey,
     });
   } catch (error) {
     console.error("[Stripe /api/pay POST Error]", error);
-    return NextResponse.json(
-      { error: "Unable to create Cash App Pay session. Please try again." },
-      { status: 400 }
-    );
+    const classified = classifyCashAppServerError(error);
+    return NextResponse.json(classified, { status: 400 });
   }
 }

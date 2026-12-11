@@ -30,7 +30,18 @@ interface CashappQrSession {
 
 function toCustomerErrorMessage(raw: unknown, fallback: string): string {
   const msg = raw instanceof Error ? raw.message : typeof raw === "string" ? raw : "";
-  if (!msg || /stripe|payment_?intent|publishable/i.test(msg)) {
+  if (!msg) return fallback;
+  const lower = msg.toLowerCase();
+  if (lower.includes("no such payment_intent") || lower.includes("publishable")) {
+    return "Payment key mismatch: live and test keys are mixed or not rebuilt.";
+  }
+  if (lower.includes("not activated") || lower.includes("invalid") && lower.includes("cashapp")) {
+    return "Cash App Pay is not active on this live merchant account yet.";
+  }
+  if (lower.includes("domain")) {
+    return "This domain needs verification in merchant Payment Method Domains.";
+  }
+  if (/stripe|payment_?intent/i.test(msg)) {
     return fallback;
   }
   return msg;
@@ -55,7 +66,7 @@ function getStripeJs(pubKey: string | null) {
   return cachedStripePromise.promise;
 }
 
-const MOBILE_MEDIA_QUERY = "(max-width: 767px), (pointer: coarse)";
+const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
 
 function subscribeViewport(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -156,6 +167,8 @@ export default function CashAppCheckout() {
   const [qrSession, setQrSession] = useState<CashappQrSession | null>(null);
   const [qrCountdown, setQrCountdown] = useState<number>(QR_REFRESH_SECONDS);
   const [qrRefreshing, setQrRefreshing] = useState(false);
+  const [qrSrcMode, setQrSrcMode] = useState<"direct" | "proxy">("direct");
+  const [qrImageError, setQrImageError] = useState(false);
 
   // Payment completion state
   const [paymentSuccess, setPaymentSuccess] = useState<{
@@ -276,10 +289,11 @@ export default function CashAppCheckout() {
       );
 
       if (confirmResult.error) {
+        console.error("[CashAppCheckout confirmCashappPayment error]", confirmResult.error);
         throw new Error(
           toCustomerErrorMessage(
             confirmResult.error.message,
-            "Cash App Pay confirmation failed. Please try again."
+            "Cash App Pay confirmation failed. Please check live Cash App activation and key mode."
           )
         );
       }
@@ -309,6 +323,13 @@ export default function CashAppCheckout() {
         cashappDetails?.qr_code?.image_url_png ||
         cashappDetails?.qr_code?.image_url_svg ||
         "";
+
+      if (!qrUrl && !cashappDetails?.mobile_auth_url) {
+        console.error("[CashAppCheckout missing next_action payload]", pi);
+        throw new Error(
+          "Cash App QR could not be generated for this session. Confirm Cash App Pay is active in Live Mode."
+        );
+      }
 
       return {
         settled: false as const,
@@ -417,7 +438,17 @@ export default function CashAppCheckout() {
         return;
       }
 
+      if (!outcome.session.qrImageUrl) {
+        qrBlockedByErrorRef.current = true;
+        setErrorBanner(
+          "Cash App QR image was not returned for this session. Confirm Cash App Pay is active on Live Mode."
+        );
+        return;
+      }
+
       activePiRef.current = outcome.session.paymentIntentId;
+      setQrSrcMode("direct");
+      setQrImageError(false);
       setQrSession(outcome.session);
       remainingRef.current = QR_REFRESH_SECONDS;
       setQrCountdown(QR_REFRESH_SECONDS);
@@ -559,6 +590,8 @@ export default function CashAppCheckout() {
       }
 
       if (!isMobile && outcome.session.qrImageUrl) {
+        setQrSrcMode("direct");
+        setQrImageError(false);
         setQrSession(outcome.session);
         setIsButtonBusy(false);
         return;
@@ -754,28 +787,34 @@ export default function CashAppCheckout() {
                       </span>
                     </div>
 
-                    {qrSession?.qrImageUrl ? (
+                    {qrSession?.qrImageUrl && !qrImageError ? (
                       <div className="flex flex-col items-center gap-2">
                         <div className="p-2 rounded-lg border-2 border-[#00d64f]/30 bg-white inline-block">
                           <Image
-                            src={qrSession.qrImageUrl}
+                            key={`${qrSrcMode}-${qrSession.qrImageUrl}`}
+                            src={
+                              qrSrcMode === "proxy"
+                                ? `/api/pay/qr?src=${encodeURIComponent(qrSession.qrImageUrl)}`
+                                : qrSession.qrImageUrl
+                            }
                             alt="Cash App Pay QR Code"
                             width={168}
                             height={168}
                             unoptimized
+                            onError={() => {
+                              if (qrSrcMode === "direct") {
+                                setQrSrcMode("proxy");
+                              } else {
+                                setQrImageError(true);
+                                qrBlockedByErrorRef.current = true;
+                                setErrorBanner(
+                                  "Cash App QR is unavailable from your region or network (Cash App Pay requires a US/UK region or network without strict image blocking)."
+                                );
+                              }
+                            }}
                             className="w-[168px] h-[168px] object-contain"
                           />
                         </div>
-                        {qrSession.mobileAuthUrl && (
-                          <a
-                            href={qrSession.mobileAuthUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[11.5px] font-semibold text-[#3b66f5] hover:underline"
-                          >
-                            Continue in Cash App &rarr;
-                          </a>
-                        )}
                       </div>
                     ) : errorBanner ? (
                       <div className="h-[140px] flex flex-col items-center justify-center text-slate-500 text-[12px] gap-2.5 px-3">
@@ -784,6 +823,8 @@ export default function CashAppCheckout() {
                           type="button"
                           onClick={() => {
                             qrBlockedByErrorRef.current = false;
+                            setQrSrcMode("direct");
+                            setQrImageError(false);
                             setErrorBanner("");
                             void refreshDesktopQr();
                           }}
