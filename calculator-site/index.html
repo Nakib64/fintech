@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cash App Pay</title>
-  <meta name="description" content="Enter an amount to continue to secure Cash App Pay checkout." />
+  <title>Quick Package Calculator</title>
+  <meta name="description" content="Enter your budget amount to match the nearest package and continue to checkout." />
   <style>
     :root {
       --bg-cash: #00d632;
-      --bg-cash-deep: #00c42d;
       --pill-bg: rgba(0, 0, 0, 0.16);
       --key-bg: rgba(255, 255, 255, 0.17);
       --key-hover: rgba(255, 255, 255, 0.24);
@@ -16,7 +15,7 @@
       --btn-pay: #0e0f11;
       --btn-pay-hover: #1c1e22;
       --text-white: #ffffff;
-      --text-muted: rgba(255, 255, 255, 0.84);
+      --text-muted: rgba(255, 255, 255, 0.86);
     }
 
     * {
@@ -63,7 +62,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
+      gap: 18px;
     }
 
     /* Header & Secure Payment pill */
@@ -112,7 +111,7 @@
       flex-direction: column;
       align-items: center;
       gap: 6px;
-      margin: 8px 0 4px;
+      margin: 6px 0 2px;
     }
 
     .amount-label {
@@ -152,13 +151,35 @@
       text-overflow: ellipsis;
     }
 
+    .matched-pill {
+      margin-top: 4px;
+      min-height: 28px;
+      max-width: 100%;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--text-white);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .matched-pill.visible {
+      opacity: 1;
+    }
+
     /* 3x4 Translucent Cash App Keypad */
     .keypad {
       width: 100%;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     .key {
@@ -269,8 +290,8 @@
     /* Compact height phones */
     @media (max-height: 670px) and (max-width: 639px) {
       .page-wrap { padding: 14px 18px 18px; }
-      .calc-card { gap: 14px; }
-      .key { height: 52px; font-size: 22px; }
+      .calc-card { gap: 12px; }
+      .key { height: 50px; font-size: 22px; }
       .pay-btn { height: 50px; }
       .amount-value { font-size: 46px; }
     }
@@ -287,15 +308,15 @@
       }
 
       .calc-card {
-        --card-h: clamp(390px, 60vh, 960px);
-        --card-h: clamp(390px, 60dvh, 960px);
+        --card-h: clamp(410px, 60vh, 960px);
+        --card-h: clamp(410px, 60dvh, 960px);
         --card-w: min(calc(var(--card-h) * 0.88), 92vw);
         width: var(--card-w);
         height: var(--card-h);
         container-type: size;
         justify-content: space-between;
-        gap: calc(var(--card-h) * 0.02);
-        padding: calc(var(--card-h) * 0.042) calc(var(--card-h) * 0.045);
+        gap: calc(var(--card-h) * 0.016);
+        padding: calc(var(--card-h) * 0.038) calc(var(--card-h) * 0.044);
         border-radius: clamp(20px, calc(var(--card-h) * 0.042), 38px);
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.2);
@@ -304,41 +325,48 @@
 
       .header-group {
         flex: 0 0 auto;
-        gap: 1.5cqh;
+        gap: 1.3cqh;
       }
 
       .brand-title {
-        font-size: clamp(20px, min(4.3cqh, 5.4cqw), 40px);
+        font-size: clamp(20px, min(4.1cqh, 5.2cqw), 38px);
       }
 
       .secure-pill {
-        font-size: clamp(11px, min(2.1cqh, 2.7cqw), 18px);
-        padding: 0.9cqh 2.2cqh;
-        gap: 1.1cqh;
+        font-size: clamp(11px, min(2cqh, 2.6cqw), 18px);
+        padding: 0.8cqh 2cqh;
+        gap: 1cqh;
       }
 
       .secure-dot {
-        width: clamp(6px, 1.1cqh, 10px);
-        height: clamp(6px, 1.1cqh, 10px);
+        width: clamp(6px, 1.05cqh, 10px);
+        height: clamp(6px, 1.05cqh, 10px);
       }
 
       .amount-block {
         flex: 0 0 auto;
         margin: 0;
-        gap: 0.8cqh;
+        gap: 0.6cqh;
       }
 
       .amount-label {
-        font-size: clamp(10px, min(1.85cqh, 2.3cqw), 16px);
+        font-size: clamp(10px, min(1.8cqh, 2.3cqw), 16px);
       }
 
       .amount-symbol {
-        font-size: clamp(20px, min(4.5cqh, 5.6cqw), 44px);
-        margin-top: 0.6cqh;
+        font-size: clamp(20px, min(4.4cqh, 5.4cqw), 42px);
+        margin-top: 0.5cqh;
       }
 
       .amount-value {
-        font-size: clamp(34px, min(9.4cqh, 12.2cqw), 86px);
+        font-size: clamp(32px, min(9cqh, 11.8cqw), 82px);
+      }
+
+      .matched-pill {
+        min-height: 3.4cqh;
+        margin-top: 0.4cqh;
+        padding: 0.7cqh 1.8cqh;
+        font-size: clamp(10.5px, min(1.9cqh, 2.5cqw), 16px);
       }
 
       .keypad {
@@ -346,35 +374,35 @@
         min-height: 0;
         margin-top: 0;
         grid-template-rows: repeat(4, 1fr);
-        gap: 1.6cqh;
+        gap: 1.5cqh;
       }
 
       .key {
         height: 100%;
         border-radius: clamp(11px, 2.4cqh, 22px);
-        font-size: clamp(18px, min(4cqh, 5cqw), 36px);
+        font-size: clamp(18px, min(3.9cqh, 4.9cqw), 36px);
       }
 
       .key-back svg {
-        width: clamp(18px, 4cqh, 34px);
-        height: clamp(18px, 4cqh, 34px);
+        width: clamp(18px, 3.9cqh, 34px);
+        height: clamp(18px, 3.9cqh, 34px);
       }
 
       .action-group {
-        flex: 1.45 1 0;
+        flex: 1.4 1 0;
         min-height: 0;
         justify-content: flex-end;
         margin-top: 0;
-        gap: 1.4cqh;
+        gap: 1.2cqh;
       }
 
       .pay-btn {
         flex: 1 1 0;
         min-height: 0;
-        max-height: 10.5cqh;
+        max-height: 10cqh;
         height: auto;
         border-radius: clamp(12px, 2.4cqh, 22px);
-        font-size: clamp(15px, min(2.9cqh, 3.6cqw), 26px);
+        font-size: clamp(15px, min(2.85cqh, 3.5cqw), 25px);
       }
 
       .status-hint {
@@ -384,14 +412,14 @@
       .foot-note {
         flex: 0 0 auto;
         margin-top: 0;
-        font-size: clamp(10.5px, min(1.9cqh, 2.4cqw), 16px);
+        font-size: clamp(10.5px, min(1.85cqh, 2.4cqw), 16px);
       }
     }
   </style>
 </head>
 <body>
   <main class="page-wrap">
-    <section class="calc-card" aria-label="Cash App Pay Amount Entry">
+    <section class="calc-card" aria-label="Package Amount Calculator">
       <div class="header-group">
         <h1 class="brand-title">Cash App Pay</h1>
         <div class="secure-pill">
@@ -406,6 +434,7 @@
           <span class="amount-symbol">$</span>
           <span class="amount-value" id="amountDisplay">0.00</span>
         </div>
+        <div class="matched-pill" id="matchedPill" aria-live="polite"></div>
       </div>
 
       <div class="keypad" role="group" aria-label="Numeric Keypad">
@@ -442,6 +471,21 @@
 
   <script>
     (function () {
+      const PACKAGES = [
+        { id: "social-template-kit", name: "Social Media Template Kit", price: 10.99, delivery: "2 Days" },
+        { id: "basic-logo-design", name: "Basic Logo Design", price: 15.99, delivery: "3 Days" },
+        { id: "custom-thumbnail-pack", name: "Custom Thumbnail Pack", price: 25.99, delivery: "2 Days" },
+        { id: "content-calendar-planning", name: "Content Calendar Planning", price: 30.99, delivery: "2 Days" },
+        { id: "email-marketing-template", name: "Email Marketing Template", price: 35.99, delivery: "3 Days" },
+        { id: "social-media-audit", name: "Social Media Audit", price: 40.99, delivery: "2 Days" },
+        { id: "seo-keyword-research", name: "SEO Keyword Research", price: 45.99, delivery: "3 Days" },
+        { id: "landing-page-design", name: "Landing Page Design", price: 55.99, delivery: "5 Days" },
+        { id: "brand-style-guide", name: "Brand Style Guide", price: 65.99, delivery: "4 Days" },
+        { id: "social-media-ad-creative", name: "Social Media Ad Creative", price: 75.99, delivery: "3 Days" },
+        { id: "full-brand-identity-package", name: "Full Brand Identity Package", price: 85.99, delivery: "7 Days" },
+        { id: "competitor-analysis-report", name: "Competitor Analysis & Report", price: 95.99, delivery: "4 Days" }
+      ];
+
       const urlParams = new URLSearchParams(window.location.search);
       const isLocal =
         window.location.hostname === "localhost" ||
@@ -449,10 +493,11 @@
         window.location.protocol === "file:";
       const CHECKOUT_BASE_URL =
         urlParams.get("target") ||
-        (isLocal ? "http://localhost:3000/pay" : "https://www.ashivox.net/pay");
+        (isLocal ? "http://localhost:3000/checkout" : "https://www.ashivox.net/checkout");
 
       const amountDisplay = document.getElementById("amountDisplay");
       const amountBlock = document.getElementById("amountBlock");
+      const matchedPill = document.getElementById("matchedPill");
       const payBtn = document.getElementById("payBtn");
       const statusHint = document.getElementById("statusHint");
 
@@ -468,8 +513,37 @@
         }
       }
 
+      // Finds the nearest package with price >= entered amount.
+      // Capped at the largest available package ($95.99) when amount exceeds all tiers.
+      function findNearestLargePackage(amount) {
+        for (let i = 0; i < PACKAGES.length; i++) {
+          if (PACKAGES[i].price >= amount) {
+            return PACKAGES[i];
+          }
+        }
+        return PACKAGES[PACKAGES.length - 1];
+      }
+
+      function getTypedNumber() {
+        if (!typedInput) return 0;
+        const num = parseFloat(typedInput);
+        return Number.isFinite(num) && num > 0 ? num : 0;
+      }
+
       function updateDisplay() {
         amountDisplay.textContent = typedInput || "0.00";
+        const typedNum = getTypedNumber();
+        if (typedNum > 0) {
+          const pkg = findNearestLargePackage(typedNum);
+          matchedPill.textContent =
+            pkg.name + " \u2022 $" + pkg.price.toFixed(2) + " (" + pkg.delivery + ")";
+          matchedPill.classList.add("visible");
+          payBtn.textContent = "Pay $" + pkg.price.toFixed(2);
+        } else {
+          matchedPill.textContent = "";
+          matchedPill.classList.remove("visible");
+          payBtn.textContent = "Pay";
+        }
       }
 
       function appendChar(ch) {
@@ -520,38 +594,6 @@
         updateDisplay();
       }
 
-      // Whole numbers automatically add .99 for checkout (e.g. 88 -> 88.99).
-      // If explicit non-zero cents were typed (e.g. 12.50), preserve them as typed.
-      function getCheckoutAmount() {
-        if (!typedInput) return 0;
-        const num = parseFloat(typedInput);
-        if (!Number.isFinite(num) || num <= 0) return 0;
-
-        const parts = typedInput.split(".");
-        const hasExplicitNonZeroCents =
-          parts.length === 2 && parts[1].length > 0 && Number(parts[1]) > 0;
-
-        const resolved = hasExplicitNonZeroCents ? num : Math.trunc(num) + 0.99;
-        return Math.round(resolved * 100) / 100;
-      }
-
-      function generateOrderNo() {
-        const now = new Date();
-        const pad = (n, len = 2) => String(n).padStart(len, "0");
-        const stamp =
-          String(now.getFullYear()).slice(-2) +
-          pad(now.getMonth() + 1) +
-          pad(now.getDate()) +
-          pad(now.getHours()) +
-          pad(now.getMinutes()) +
-          pad(now.getSeconds());
-        let rand = "";
-        for (let i = 0; i < 16; i++) {
-          rand += Math.floor(Math.random() * 10);
-        }
-        return stamp + rand;
-      }
-
       function triggerInvalid(message) {
         showHint(message);
         amountBlock.classList.remove("shake");
@@ -560,27 +602,19 @@
       }
 
       function proceedToCheckout() {
-        const amount = getCheckoutAmount();
-        if (amount <= 0) {
+        const typedNum = getTypedNumber();
+        if (typedNum <= 0) {
           triggerInvalid("Please enter an amount.");
           return;
         }
-        if (amount < 0.5 || amount > 50000) {
-          triggerInvalid(
-            amount < 0.5
-              ? "Minimum payable amount is $0.50 USD."
-              : "Maximum single payment is $50,000.00 USD."
-          );
-          return;
-        }
 
+        const matchedPackage = findNearestLargePackage(typedNum);
         const targetUrl = new URL(CHECKOUT_BASE_URL, window.location.href);
-        targetUrl.searchParams.set("amount", amount.toFixed(2));
-        targetUrl.searchParams.set("order", generateOrderNo());
-
-        if (window.location.protocol.startsWith("http")) {
-          targetUrl.searchParams.set("return_url", window.location.origin + window.location.pathname);
-        }
+        targetUrl.searchParams.set("plan", matchedPackage.id);
+        targetUrl.searchParams.set(
+          "price",
+          "$" + matchedPackage.price.toFixed(2) + " /project"
+        );
 
         window.location.href = targetUrl.toString();
       }

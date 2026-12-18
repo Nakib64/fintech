@@ -11,7 +11,7 @@ export interface OrderEmailData {
   planPrice: string;
   currency?: string;
   planCycle: string;
-  paymentMethod: "stripe" | "wire" | "invoice";
+  paymentMethod: "stripe" | "cashapp" | "wire" | "invoice";
   features?: string[];
   isPaid?: boolean;
 }
@@ -287,6 +287,12 @@ export async function sendPurchaseConfirmationEmail(data: OrderEmailData) {
     formatAmountWithCents(data.planPrice, currencyCode)
   );
   const formattedCycle = escapeHtml(formatCycleLabel(data.planCycle));
+  const methodDisplay =
+    data.paymentMethod === "cashapp" ? "CASH APP PAY" : "STRIPE (3D SECURE)";
+  const railSubtitle =
+    data.paymentMethod === "cashapp"
+      ? "Cash App Pay"
+      : "Stripe Secure Checkout";
   const shortCountry = toShortCountryLabel(data.country);
   const customerDisplay = shortCountry
     ? `${safeName.toUpperCase()} (${escapeHtml(shortCountry)})`
@@ -350,7 +356,7 @@ export async function sendPurchaseConfirmationEmail(data: OrderEmailData) {
 
               <!-- Confirmation Subtitle -->
               <p style="margin: 0 auto; max-width: 350px; font-size: 13.5px; line-height: 1.55; color: #475569;">
-                Your <strong>${safePlanName}</strong> package has been activated via Stripe Secure Checkout.
+                Your <strong>${safePlanName}</strong> package has been activated via ${railSubtitle}.
               </p>
 
               <!-- Horizon Divider -->
@@ -393,7 +399,7 @@ export async function sendPurchaseConfirmationEmail(data: OrderEmailData) {
                       METHOD
                     </div>
                     <div style="font-size: 12.5px; font-weight: 600; color: #0f172a;">
-                      STRIPE (3D SECURE)
+                      ${methodDisplay}
                     </div>
                   </td>
                 </tr>
@@ -450,7 +456,7 @@ export async function sendPurchaseConfirmationEmail(data: OrderEmailData) {
     <p><strong>Client:</strong> ${safeName} (${safeEmail})</p>
     <p><strong>Company:</strong> ${safeCompany || "N/A"}</p>
     <p><strong>Country:</strong> ${safeCountry}</p>
-    <p><strong>Payment Rail:</strong> Stripe Checkout (Settled)</p>
+    <p><strong>Payment Rail:</strong> ${escapeHtml(railSubtitle)} (Settled)</p>
     <p><strong>Date:</strong> ${upperDateStr}</p>
     <p><strong>Action Required:</strong> Set up client Google Drive / Frame.io workspace and reach out within 2&ndash;4 hours.</p>
   `;
@@ -473,7 +479,7 @@ export async function sendPurchaseConfirmationEmail(data: OrderEmailData) {
     await transporter.sendMail({
       from: fromAddress,
       to: COMPANY_EMAIL,
-      subject: `[PAID ORDER] ${data.orderId} - ${data.fullName} (${formattedHeroAmount} via Stripe)`,
+      subject: `[PAID ORDER] ${data.orderId} - ${data.fullName} (${formattedHeroAmount} via ${railSubtitle})`,
       html: internalAlertHtml,
     });
 

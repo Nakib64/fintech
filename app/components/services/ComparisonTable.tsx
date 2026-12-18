@@ -3,35 +3,35 @@ import RevealOnScroll from "../RevealOnScroll";
 const comparisonRows = [
   {
     term: "Turnaround SLA",
-    video: "48 Hours (Short-form)",
-    content: "24-48 Hours",
-    smm: "Daily Live Cadence",
+    brand: "2 – 7 Days",
+    marketing: "2 – 3 Days",
+    growth: "2 – 5 Days",
   },
   {
     term: "Revision Cycles",
-    video: "Unlimited within scope",
-    content: "Unlimited within scope",
-    smm: "Continuous Strategic Iteration",
+    brand: "2 Rounds to Unlimited",
+    marketing: "2 – 3 Rounds",
+    growth: "1 – 3 Rounds",
   },
   {
-    term: "Dedicated Slack Connect",
-    video: "Direct Producer",
-    content: "Lead Copywriter",
-    smm: "Full Growth Squad",
+    term: "Dedicated Producer Contact",
+    brand: "Brand Lead",
+    marketing: "Growth Strategist",
+    growth: "SEO & CRO Analyst",
     isIcon: true,
   },
   {
     term: "US Commercial Agreement (MSA)",
-    video: "Included",
-    content: "Included",
-    smm: "Included",
+    brand: "Included",
+    marketing: "Included",
+    growth: "Included",
     isBadge: true,
   },
   {
     term: "Full Commercial IP Transfer",
-    video: "100% Client Ownership",
-    content: "100% Client Ownership",
-    smm: "100% Client Ownership",
+    brand: "100% Client Ownership",
+    marketing: "100% Client Ownership",
+    growth: "100% Client Ownership",
   },
 ];
 
@@ -67,90 +67,55 @@ export default function ComparisonTable() {
                     Capabilities &amp; Terms
                   </th>
                   <th className="py-5 px-6 text-[13px] uppercase tracking-wider font-bold text-primary">
-                    Video Editing &amp; VFX
+                    Brand &amp; Design
                   </th>
                   <th className="py-5 px-6 text-[13px] uppercase tracking-wider font-bold text-primary">
-                    Content Writing
+                    Marketing &amp; Social
                   </th>
                   <th className="py-5 px-6 text-[13px] uppercase tracking-wider font-bold text-primary">
-                    Social Management
+                    Growth, Web &amp; Audit
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/20 text-on-surface text-[14px]">
-                {comparisonRows.map((row, idx) => (
-                  <tr
-                    key={row.term}
-                    className={`transition-colors ${idx % 2 === 1
-                        ? "bg-surface-container-low/30 hover:bg-surface-container-low/60"
-                        : "bg-surface-container-lowest hover:bg-surface-container-low/40"
+                {comparisonRows.map((row, idx) => {
+                  const cells = [row.brand, row.marketing, row.growth];
+                  return (
+                    <tr
+                      key={row.term}
+                      className={`transition-colors ${
+                        idx % 2 === 1
+                          ? "bg-surface-container-low/30 hover:bg-surface-container-low/60"
+                          : "bg-surface-container-lowest hover:bg-surface-container-low/40"
                       }`}
-                  >
-                    <td className="py-5 px-6 font-semibold text-on-surface">
-                      {row.term}
-                    </td>
-
-                    <td className="py-5 px-6">
-                      {row.isBadge ? (
-                        <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
-                          <span className="material-symbols-outlined text-[18px] text-primary">
-                            verified_user
-                          </span>
-                          {row.video}
-                        </span>
-                      ) : row.isIcon ? (
-                        <span className="inline-flex items-center gap-1.5 text-primary font-medium">
-                          <span className="material-symbols-outlined text-[18px]">
-                            check
-                          </span>
-                          {row.video}
-                        </span>
-                      ) : (
-                        row.video
-                      )}
-                    </td>
-
-                    <td className="py-5 px-6">
-                      {row.isBadge ? (
-                        <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
-                          <span className="material-symbols-outlined text-[18px] text-primary">
-                            verified_user
-                          </span>
-                          {row.content}
-                        </span>
-                      ) : row.isIcon ? (
-                        <span className="inline-flex items-center gap-1.5 text-primary font-medium">
-                          <span className="material-symbols-outlined text-[18px]">
-                            check
-                          </span>
-                          {row.content}
-                        </span>
-                      ) : (
-                        row.content
-                      )}
-                    </td>
-
-                    <td className="py-5 px-6">
-                      {row.isBadge ? (
-                        <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
-                          <span className="material-symbols-outlined text-[18px] text-primary">
-                            verified_user
-                          </span>
-                          {row.smm}
-                        </span>
-                      ) : row.isIcon ? (
-                        <span className="inline-flex items-center gap-1.5 text-primary font-medium">
-                          <span className="material-symbols-outlined text-[18px]">
-                            check
-                          </span>
-                          {row.smm}
-                        </span>
-                      ) : (
-                        row.smm
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                    >
+                      <td className="py-5 px-6 font-semibold text-on-surface">
+                        {row.term}
+                      </td>
+                      {cells.map((value, cellIdx) => (
+                        <td key={cellIdx} className="py-5 px-6">
+                          {row.isBadge ? (
+                            <span className="inline-flex items-center gap-1.5 text-on-surface font-medium">
+                              <span className="material-symbols-outlined text-[18px] text-primary">
+                                verified_user
+                              </span>
+                              {value}
+                            </span>
+                          ) : row.isIcon ? (
+                            <span className="inline-flex items-center gap-1.5 text-primary font-medium">
+                              <span className="material-symbols-outlined text-[18px]">
+                                check
+                              </span>
+                              {value}
+                            </span>
+                          ) : (
+                            value
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

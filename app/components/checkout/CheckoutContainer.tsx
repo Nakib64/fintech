@@ -1,29 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import CheckoutForm from "./CheckoutForm";
 import OrderSummary from "./OrderSummary";
-import { ALL_PLANS, getPlanByNameOrId, Plan } from "../../lib/plans";
+import {
+  ALL_PLANS,
+  findNearestLargerPlan,
+  getPlanByNameOrId,
+  Plan,
+} from "../../lib/plans";
 
 export default function CheckoutContainer() {
   const searchParams = useSearchParams();
   const planParam = searchParams.get("plan");
   const priceParam = searchParams.get("price");
+  const amountParam = searchParams.get("amount");
 
-  const [selectedPlan, setSelectedPlan] = useState<Plan>(() =>
-    getPlanByNameOrId(planParam, priceParam)
-  );
+  const paramKey = `${planParam ?? ""}|${priceParam ?? ""}|${amountParam ?? ""}`;
 
-  // Sync state if user navigates back/forward with different query params
-  useEffect(() => {
-    if (planParam || priceParam) {
-      setSelectedPlan(getPlanByNameOrId(planParam, priceParam));
+  const urlDerivedPlan = useMemo(() => {
+    if (!planParam && !priceParam && amountParam) {
+      const parsed = Number(amountParam);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return findNearestLargerPlan(parsed);
+      }
     }
-  }, [planParam, priceParam]);
+    return getPlanByNameOrId(planParam, priceParam);
+  }, [planParam, priceParam, amountParam]);
+
+  const [manualSelection, setManualSelection] = useState<{
+    key: string;
+    plan: Plan;
+  } | null>(null);
+
+  const selectedPlan =
+    manualSelection && manualSelection.key === paramKey
+      ? manualSelection.plan
+      : urlDerivedPlan;
 
   const handlePlanChange = (newPlan: Plan) => {
-    setSelectedPlan(newPlan);
+    setManualSelection({ key: paramKey, plan: newPlan });
   };
 
   return (

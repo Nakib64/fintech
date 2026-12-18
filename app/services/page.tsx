@@ -9,7 +9,7 @@ import EnterpriseBanner from "../components/services/EnterpriseBanner";
 export const metadata: Metadata = {
   title: "Services & Pricing Packages | ASHIVOX LLC",
   description:
-    "Explore ASHIVOX LLC's transparent production packages, video editing retainers, content writing sprints, and social media growth operations.",
+    "Explore ASHIVOX LLC's transparent digital creative packages across brand identity, social media templates, SEO research, landing page design, and competitor audits.",
 };
 
 export default function ServicesPage() {

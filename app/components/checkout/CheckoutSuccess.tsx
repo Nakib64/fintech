@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Plan } from "../../lib/plans";
 import { StripeLogo } from "../PaymentLogos";
+import { CashAppMark } from "./CashAppPaymentPanel";
 
 interface ConfirmedReceipt {
   sessionId: string;
   orderId: string;
   paymentStatus: string;
   sessionStatus: string | null;
+  paymentMethodLabel?: string;
   isPaid: boolean;
   emailSent: boolean;
   emailSimulated: boolean;
@@ -27,14 +29,17 @@ interface ConfirmedReceipt {
 export default function CheckoutSuccess() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id") || "";
+  const paymentIntentId = searchParams.get("payment_intent") || "";
+  const redirectStatus = searchParams.get("redirect_status") || "";
+  const verificationKey = sessionId || paymentIntentId;
 
   const [receipt, setReceipt] = useState<ConfirmedReceipt | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const verifiedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!sessionId || verifiedRef.current === sessionId) return;
-    verifiedRef.current = sessionId;
+    if (!verificationKey || verifiedRef.current === verificationKey) return;
+    verifiedRef.current = verificationKey;
 
     let active = true;
     let settled = false;
@@ -42,18 +47,30 @@ export default function CheckoutSuccess() {
     fetch("/api/checkout/confirm", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId }),
+      body: JSON.stringify(
+        sessionId ? { sessionId } : { paymentIntentId }
+      ),
     })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
           throw new Error(
-            data.error || "Unable to verify payment with Stripe."
+            data.error || "Unable to verify payment confirmation."
           );
         }
         settled = true;
         if (active) {
-          setReceipt(data);
+          if (
+            redirectStatus === "failed" ||
+            data.paymentStatus === "requires_payment_method" ||
+            data.paymentStatus === "canceled"
+          ) {
+            setErrorMessage(
+              "Cash App authorization was cancelled or declined. Return to checkout to try again."
+            );
+          } else {
+            setReceipt(data);
+          }
         }
       })
       .catch((err) => {
@@ -63,7 +80,7 @@ export default function CheckoutSuccess() {
           setErrorMessage(
             err instanceof Error
               ? err.message
-              : "Failed to verify Stripe payment status."
+              : "Failed to verify payment status."
           );
         }
       });
@@ -74,10 +91,10 @@ export default function CheckoutSuccess() {
         verifiedRef.current = null;
       }
     };
-  }, [sessionId]);
+  }, [verificationKey, sessionId, paymentIntentId, redirectStatus]);
 
-  const effectiveError = !sessionId
-    ? "Missing Stripe Checkout session reference."
+  const effectiveError = !verificationKey
+    ? "Missing payment verification reference."
     : errorMessage;
   const status: "verifying" | "paid" | "pending" | "error" = effectiveError
     ? "error"
@@ -102,7 +119,7 @@ export default function CheckoutSuccess() {
           </span>
         </div>
         <h1 className="text-[22px] sm:text-[26px] font-extrabold text-on-surface">
-          Confirming Your Stripe Payment...
+          Confirming Your Payment...
         </h1>
         <p className="text-[14px] text-on-surface-variant max-w-md mx-auto">
           Please wait a moment while we verify settlement and issue your official ASHIVOX LLC order receipt.
@@ -193,7 +210,9 @@ export default function CheckoutSuccess() {
           {receipt.isPaid ? (
             <>
               Your order has been settled via{" "}
-              <strong className="text-on-surface">Stripe Secure Checkout</strong>. We
+              <strong className="text-on-surface">
+                {receipt.paymentMethodLabel || "Cash App Pay"}
+              </strong>. We
               have dispatched your official payment receipt and onboarding
               instructions to{" "}
               <strong className="text-primary underline">
@@ -289,13 +308,24 @@ export default function CheckoutSuccess() {
               Payment Rail
             </span>
             <div className="flex items-center gap-2 pt-0.5">
-              <StripeLogo className="h-4 w-auto" />
-              <span className="text-on-surface font-semibold text-[13px]">
-                Stripe Checkout
-              </span>
+              {receipt.paymentMethodLabel === "Cash App Pay" ? (
+                <>
+                  <CashAppMark />
+                  <span className="text-on-surface font-semibold text-[13px]">
+                    Cash App Pay
+                  </span>
+                </>
+              ) : (
+                <>
+                  <StripeLogo className="h-4 w-auto" />
+                  <span className="text-on-surface font-semibold text-[13px]">
+                    {receipt.paymentMethodLabel || "Secure Checkout"}
+                  </span>
+                </>
+              )}
             </div>
             <span className="text-[11px] text-outline block">
-              3D Secure Tokenized Settlement
+              Encrypted Tokenized Settlement
             </span>
           </div>
 
@@ -381,10 +411,11 @@ export default function CheckoutSuccess() {
               </div>
               <div className="text-[13px] leading-relaxed">
                 <span className="font-bold text-on-surface block">
-                  Sprint Kickoff &amp; First Cut Delivery
+                  Project Kickoff &amp; First Draft ({receipt.plan.delivery})
                 </span>
                 <span className="text-on-surface-variant">
-                  Editing starts immediately upon asset delivery. Your first cut draft will be delivered with collaborative revision rounds.
+                  Production begins immediately upon brief submission. Your deliverable draft will arrive within{" "}
+                  <strong>{receipt.plan.delivery}</strong> with included revision rounds.
                 </span>
               </div>
             </div>

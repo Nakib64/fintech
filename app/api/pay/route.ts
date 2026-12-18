@@ -1,6 +1,7 @@
 import { NextResponse, connection } from "next/server";
 import crypto from "crypto";
 import type Stripe from "stripe";
+import { getPlanByNameOrId, Plan } from "../../lib/plans";
 import { getStripeClient, getStripeConfig } from "../../lib/stripe";
 
 function generateNumericOrderNo(): string {
@@ -163,29 +164,70 @@ export async function POST(request: Request) {
     const {
       amountUsd,
       orderNo,
+      planId,
+      planName,
+      planPrice,
+      fullName,
+      email,
+      company,
+      country,
+      address,
       rememberAccount,
       customerId,
       previousPaymentIntentId,
     } = body as {
       amountUsd?: number | string;
       orderNo?: string;
+      planId?: string;
+      planName?: string;
+      planPrice?: string;
+      fullName?: string;
+      email?: string;
+      company?: string;
+      country?: string;
+      address?: string;
       rememberAccount?: boolean;
       customerId?: string;
       previousPaymentIntentId?: string;
     };
 
-    const parsedAmount = Number(amountUsd);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 0.5 || parsedAmount > 50000) {
-      return NextResponse.json(
-        { error: "Amount must be between $0.50 and $50,000.00 USD." },
-        { status: 400 }
-      );
+    let matchedPlan: Plan | null = null;
+    let amountCents: number;
+
+    if (planId?.trim() || planName?.trim()) {
+      matchedPlan = getPlanByNameOrId(planId || planName, planPrice);
+      amountCents = Math.round(matchedPlan.numericPrice * 100);
+      if (!Number.isFinite(amountCents) || amountCents < 50) {
+        return NextResponse.json(
+          { error: "Invalid package price configuration." },
+          { status: 400 }
+        );
+      }
+    } else {
+      const parsedAmount = Number(amountUsd);
+      if (!Number.isFinite(parsedAmount) || parsedAmount < 0.5 || parsedAmount > 50000) {
+        return NextResponse.json(
+          { error: "Amount must be between $0.50 and $50,000.00 USD." },
+          { status: 400 }
+        );
+      }
+      amountCents = Math.round(parsedAmount * 100);
     }
 
-    const amountCents = Math.round(parsedAmount * 100);
+    const cleanEmail =
+      typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        ? email.trim().slice(0, 200)
+        : undefined;
+    const cleanName =
+      typeof fullName === "string" && fullName.trim()
+        ? fullName.trim().slice(0, 200)
+        : undefined;
+
     const cleanOrderNo =
       (typeof orderNo === "string" ? orderNo.replace(/[^a-zA-Z0-9_-]/g, "") : "").slice(0, 64) ||
-      generateNumericOrderNo();
+      (matchedPlan
+        ? `ASH-${crypto.randomInt(10000, 100000)}`
+        : generateNumericOrderNo());
 
     const stripe = getStripeClient();
     const publishableKey = getRuntimePublishableKey();
@@ -259,9 +301,10 @@ export async function POST(request: Request) {
 
       if (!resolvedCustomerId) {
         const customer = await stripe.customers.create({
-          name: "Express Checkout Client",
+          name: cleanName || "Express Checkout Client",
+          ...(cleanEmail ? { email: cleanEmail } : {}),
           metadata: {
-            source: "express-pay",
+            source: matchedPlan ? "checkout-cashapp" : "express-pay",
             orderNo: cleanOrderNo,
           },
         });
@@ -269,16 +312,36 @@ export async function POST(request: Request) {
       }
     }
 
+    const intentMetadata: Record<string, string> = matchedPlan
+      ? {
+          source: "checkout-cashapp",
+          orderId: cleanOrderNo,
+          orderNo: cleanOrderNo,
+          planId: matchedPlan.id.slice(0, 100),
+          planName: matchedPlan.name.slice(0, 200),
+          planPrice: matchedPlan.price.slice(0, 50),
+          planCycle: matchedPlan.cycle.slice(0, 50),
+          ...(cleanName ? { fullName: cleanName } : {}),
+          ...(cleanEmail ? { email: cleanEmail } : {}),
+          ...(company?.trim() ? { company: company.trim().slice(0, 200) } : {}),
+          country: (country?.trim() || "United States").slice(0, 100),
+          ...(address?.trim() ? { address: address.trim().slice(0, 300) } : {}),
+        }
+      : {
+          source: "calculator-pay",
+          orderNo: cleanOrderNo,
+          amountUsd: (amountCents / 100).toFixed(2),
+        };
+
     const baseParams: Stripe.PaymentIntentCreateParams = {
       amount: amountCents,
       currency: "usd",
       allowed_payment_method_types: ["cashapp"],
-      description: `Cash App Pay - Order ${cleanOrderNo}`,
-      metadata: {
-        source: "calculator-pay",
-        orderNo: cleanOrderNo,
-        amountUsd: (amountCents / 100).toFixed(2),
-      },
+      description: matchedPlan
+        ? `${matchedPlan.name} - Order ${cleanOrderNo}`
+        : `Cash App Pay - Order ${cleanOrderNo}`,
+      ...(cleanEmail ? { receipt_email: cleanEmail } : {}),
+      metadata: intentMetadata,
     };
 
     let intent: Stripe.PaymentIntent | undefined;

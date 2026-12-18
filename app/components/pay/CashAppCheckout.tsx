@@ -10,61 +10,14 @@ import {
 } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { loadStripe, Stripe as StripeJsClient } from "@stripe/stripe-js";
+import {
+  CashappQrSession,
+  createAndConfirmCashappSession,
+  toCustomerErrorMessage,
+} from "../../lib/cashappClient";
+import { CashAppMark } from "../checkout/CashAppPaymentPanel";
 
-interface CashappQrDetails {
-  mobile_auth_url?: string;
-  qr_code?: {
-    expires_at?: number;
-    image_url_png?: string;
-    image_url_svg?: string;
-  };
-}
-
-interface CashappQrSession {
-  paymentIntentId: string;
-  clientSecret: string;
-  qrImageUrl: string;
-  mobileAuthUrl: string | null;
-}
-
-function toCustomerErrorMessage(raw: unknown, fallback: string): string {
-  const msg = raw instanceof Error ? raw.message : typeof raw === "string" ? raw : "";
-  if (!msg) return fallback;
-  const lower = msg.toLowerCase();
-  if (lower.includes("no such payment_intent") || lower.includes("publishable")) {
-    return "Payment key mismatch: live and test keys are mixed or not rebuilt.";
-  }
-  if (lower.includes("not activated") || lower.includes("invalid") && lower.includes("cashapp")) {
-    return "Cash App Pay is not active on this live merchant account yet.";
-  }
-  if (lower.includes("domain")) {
-    return "This domain needs verification in merchant Payment Method Domains.";
-  }
-  if (/stripe|payment_?intent/i.test(msg)) {
-    return fallback;
-  }
-  return msg;
-}
-
-const CUSTOMER_STORAGE_KEY = "cashapp_checkout_cust";
 const QR_REFRESH_SECONDS = 10;
-
-let cachedStripePromise: {
-  key: string;
-  promise: Promise<StripeJsClient | null>;
-} | null = null;
-
-function getStripeJs(pubKey: string | null) {
-  if (!pubKey) return null;
-  if (!cachedStripePromise || cachedStripePromise.key !== pubKey) {
-    cachedStripePromise = {
-      key: pubKey,
-      promise: loadStripe(pubKey),
-    };
-  }
-  return cachedStripePromise.promise;
-}
 
 const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
 
@@ -103,19 +56,6 @@ function sanitizeSafeBackUrl(raw: string | null): string | null {
 
 function generateFallbackOrderNo() {
   return "26121122115208047020899130508892";
-}
-
-function CashAppMark() {
-  return (
-    <span
-      className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] bg-[#00d64f] shrink-0 shadow-xs"
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white">
-        <path d="M13.56 10.6c-1.85-.55-2.5-.92-2.5-1.66 0-.7.68-1.18 1.78-1.18.98 0 1.88.35 2.6.95.2.17.5.15.68-.04l1.13-1.2a.49.49 0 0 0-.04-.7c-.87-.74-1.94-1.22-3.15-1.38V4.2a.5.5 0 0 0-.5-.5h-1.48a.5.5 0 0 0-.5.5v1.18c-2.2.28-3.68 1.66-3.68 3.63 0 2.08 1.46 3.12 3.96 3.84 1.66.48 2.34.92 2.34 1.72 0 .77-.76 1.29-1.92 1.29-1.14 0-2.16-.44-2.96-1.16a.5.5 0 0 0-.7.02l-1.17 1.22a.5.5 0 0 0 .02.71c.97.87 2.2 1.42 3.55 1.59v1.26c0 .28.22.5.5.5h1.48a.5.5 0 0 0 .5-.5v-1.26c2.38-.29 3.88-1.76 3.88-3.79 0-2.06-1.33-3.11-4.1-3.85z" />
-      </svg>
-    </span>
-  );
 }
 
 export default function CashAppCheckout() {
@@ -223,123 +163,18 @@ export default function CashAppCheckout() {
   // Helper: create PaymentIntent + confirmCashappPayment(handleActions: false)
   const initializeCashAppIntent = useCallback(
     async (previousPiId?: string | null) => {
-      const savedCustomerId =
-        typeof window !== "undefined" && rememberAccount
-          ? window.localStorage.getItem(CUSTOMER_STORAGE_KEY)
-          : null;
-
-      const createRes = await fetch("/api/pay", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amountUsd: numericAmount,
-          orderNo: displayOrderNo,
-          rememberAccount,
-          customerId: savedCustomerId || undefined,
-          previousPaymentIntentId: previousPiId || undefined,
-        }),
+      const outcome = await createAndConfirmCashappSession({
+        amountUsd: numericAmount,
+        orderNo: displayOrderNo,
+        rememberAccount,
+        previousPaymentIntentId: previousPiId,
+        publishableKeyFallback: publishableKey,
+        returnUrl: getBuildReturnUrl(),
       });
-
-      const createData = await createRes.json().catch(() => ({}));
-      if (!createRes.ok || !createData.success) {
-        throw new Error(
-          createData.error || "Unable to create Cash App payment session."
-        );
+      if (!outcome.settled && outcome.session.publishableKey && !publishableKey) {
+        setPublishableKey(outcome.session.publishableKey);
       }
-
-      if (createData.alreadySettled) {
-        return {
-          settled: true as const,
-          paymentIntentId: createData.paymentIntentId as string,
-          amountCents: createData.amountCents as number,
-          orderNo: (createData.orderNo as string) || displayOrderNo,
-        };
-      }
-
-      if (
-        createData.customerId &&
-        rememberAccount &&
-        typeof window !== "undefined"
-      ) {
-        window.localStorage.setItem(
-          CUSTOMER_STORAGE_KEY,
-          createData.customerId
-        );
-      }
-
-      const activeKey = createData.publishableKey || publishableKey;
-      if (activeKey && !publishableKey) {
-        setPublishableKey(activeKey);
-      }
-
-      const stripe = await getStripeJs(activeKey);
-      if (!stripe) {
-        throw new Error(
-          "Cash App Pay is temporarily unavailable. Please try again shortly."
-        );
-      }
-
-      const confirmResult = await stripe.confirmCashappPayment(
-        createData.clientSecret,
-        {
-          payment_method: {},
-          return_url: getBuildReturnUrl(),
-        },
-        { handleActions: false }
-      );
-
-      if (confirmResult.error) {
-        console.error("[CashAppCheckout confirmCashappPayment error]", confirmResult.error);
-        throw new Error(
-          toCustomerErrorMessage(
-            confirmResult.error.message,
-            "Cash App Pay confirmation failed. Please check live Cash App activation and key mode."
-          )
-        );
-      }
-
-      const pi = confirmResult.paymentIntent;
-      if (!pi) {
-        throw new Error("Unable to initialize Cash App Pay session.");
-      }
-
-      if (pi.status === "succeeded") {
-        return {
-          settled: true as const,
-          paymentIntentId: pi.id,
-          amountCents: createData.amountCents as number,
-          orderNo: displayOrderNo,
-        };
-      }
-
-      const nextAction = pi.next_action as unknown as {
-        cashapp_handle_redirect_or_display_qr_code?: CashappQrDetails;
-      } | null;
-
-      const cashappDetails =
-        nextAction?.cashapp_handle_redirect_or_display_qr_code;
-
-      const qrUrl =
-        cashappDetails?.qr_code?.image_url_png ||
-        cashappDetails?.qr_code?.image_url_svg ||
-        "";
-
-      if (!qrUrl && !cashappDetails?.mobile_auth_url) {
-        console.error("[CashAppCheckout missing next_action payload]", pi);
-        throw new Error(
-          "Cash App QR could not be generated for this session. Confirm Cash App Pay is active in Live Mode."
-        );
-      }
-
-      return {
-        settled: false as const,
-        session: {
-          paymentIntentId: pi.id,
-          clientSecret: createData.clientSecret as string,
-          qrImageUrl: qrUrl,
-          mobileAuthUrl: cashappDetails?.mobile_auth_url || null,
-        },
-      };
+      return outcome;
     },
     [
       numericAmount,

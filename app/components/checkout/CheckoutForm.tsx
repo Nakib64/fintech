@@ -1,26 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { loadStripe, Stripe as StripeJsClient } from "@stripe/stripe-js";
-import {
-  EmbeddedCheckout,
-  EmbeddedCheckoutProvider,
-} from "@stripe/react-stripe-js";
+import { useRouter, useSearchParams } from "next/navigation";
 import RevealOnScroll from "../RevealOnScroll";
 import LottieDoneModal from "../LottieDoneModal";
+import CashAppPaymentPanel, { CashAppMark } from "./CashAppPaymentPanel";
 import { Plan } from "../../lib/plans";
 import {
-  StripeLogo,
-  VisaLogo,
-  MastercardLogo,
-  AmexLogo,
-  ApplePayLogo,
-  GooglePayLogo,
-  WiseLogo,
-  PaymentBadge,
-} from "../PaymentLogos";
+  CashappQrSession,
+  createAndConfirmCashappSession,
+  toCustomerErrorMessage,
+} from "../../lib/cashappClient";
+import { WiseLogo } from "../PaymentLogos";
 
 interface CheckoutFormProps {
   selectedPlan: Plan;
@@ -28,38 +20,21 @@ interface CheckoutFormProps {
   allPlans: Plan[];
 }
 
-type PaymentMethod = "stripe" | "wire";
-
-// Cache Stripe.js promise by publishable key
-let stripePromiseCache: {
-  key: string;
-  promise: Promise<StripeJsClient | null>;
-} | null = null;
-
-function getStripeJsPromise(publishableKey: string | null) {
-  if (!publishableKey) return null;
-  if (!stripePromiseCache || stripePromiseCache.key !== publishableKey) {
-    stripePromiseCache = {
-      key: publishableKey,
-      promise: loadStripe(publishableKey),
-    };
-  }
-  return stripePromiseCache.promise;
-}
+type PaymentMethod = "cashapp" | "wire";
 
 export default function CheckoutForm({
   selectedPlan,
   onPlanChange,
   allPlans,
 }: CheckoutFormProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const wasCancelled = searchParams.get("cancelled") === "true";
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const embeddedSectionRef = useRef<HTMLDivElement>(null);
+  const paymentSectionRef = useRef<HTMLDivElement>(null);
 
-  // Public Stripe runtime config from GET /api/checkout/stripe
   const [publishableKey, setPublishableKey] = useState<string | null>(
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null
   );
@@ -70,15 +45,14 @@ export default function CheckoutForm({
   const [company, setCompany] = useState("");
   const [country, setCountry] = useState("United States");
   const [address, setAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("stripe");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cashapp");
+  const [rememberAccount, setRememberAccount] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // Embedded Stripe Session State
-  const [embeddedClientSecret, setEmbeddedClientSecret] = useState<string | null>(
-    null
-  );
-  const [embeddedOrderId, setEmbeddedOrderId] = useState<string>("");
+  // Active Cash App QR / Mobile App Payment Session
+  const [activeCashAppSession, setActiveCashAppSession] =
+    useState<CashappQrSession | null>(null);
 
   // Processing & Wire Confirmation States
   const [isProcessing, setIsProcessing] = useState(false);
@@ -87,15 +61,10 @@ export default function CheckoutForm({
 
   const isMonthly = selectedPlan.cycle === "/mo";
 
-  const stripePromise = useMemo(
-    () => getStripeJsPromise(publishableKey),
-    [publishableKey]
-  );
-
-  // Sync Stripe public configuration dynamically on mount
+  // Sync public gateway key dynamically on mount
   useEffect(() => {
     let active = true;
-    fetch("/api/checkout/stripe")
+    fetch("/api/pay")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.publishableKey) {
@@ -110,25 +79,22 @@ export default function CheckoutForm({
     };
   }, []);
 
-  // Scroll smoothly to Embedded Checkout when opened
+  // Scroll smoothly to Cash App scanner / button panel when activated
   useEffect(() => {
-    if (embeddedClientSecret && embeddedSectionRef.current) {
-      embeddedSectionRef.current.scrollIntoView({
+    if (activeCashAppSession && paymentSectionRef.current) {
+      paymentSectionRef.current.scrollIntoView({
         behavior: "smooth",
         block: "start",
       });
     }
-  }, [embeddedClientSecret]);
+  }, [activeCashAppSession]);
 
-  // Reset embedded checkout session if user switches plan or payment method
   const handleSelectPlan = (newPlan: Plan) => {
-    setEmbeddedClientSecret(null);
-    setEmbeddedOrderId("");
+    setActiveCashAppSession(null);
     onPlanChange(newPlan);
     setDropdownOpen(false);
   };
 
-  // Close dropdown on outside click or ESC
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (
@@ -171,60 +137,60 @@ export default function CheckoutForm({
 
     setIsProcessing(true);
 
-    // ── 1. Stripe Card & Digital Wallet Checkout ──
-    if (paymentMethod === "stripe") {
+    // ── 1. Cash App Pay (Mobile App Redirect + Desktop Live QR Scanner) ──
+    if (paymentMethod === "cashapp") {
       try {
-        const res = await fetch("/api/checkout/stripe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fullName,
-            email,
-            company,
-            country,
-            address,
-            planId: selectedPlan.id,
-            planName: selectedPlan.name,
-            planPrice: selectedPlan.price,
-          }),
+        const returnUrl =
+          typeof window !== "undefined"
+            ? `${window.location.origin}/checkout/success`
+            : "https://www.ashivox.net/checkout/success";
+
+        const outcome = await createAndConfirmCashappSession({
+          planId: selectedPlan.id,
+          planName: selectedPlan.name,
+          planPrice: selectedPlan.price,
+          fullName: fullName.trim(),
+          email: email.trim(),
+          company: company.trim() || undefined,
+          country,
+          address: address.trim() || undefined,
+          rememberAccount,
+          publishableKeyFallback: publishableKey,
+          returnUrl,
         });
 
-        const data = await res.json();
-
-        if (!res.ok || !data.success) {
-          setFormError(
-            data.error ||
-              "Unable to initialize Stripe Checkout. Please try again."
+        if (outcome.settled) {
+          router.push(
+            `/checkout/success?payment_intent=${encodeURIComponent(
+              outcome.paymentIntentId
+            )}`
           );
-          setIsProcessing(false);
           return;
         }
 
-        if (data.mode === "embedded" && data.clientSecret) {
-          const activePubKey = data.publishableKey || publishableKey;
-          if (activePubKey) {
-            if (!publishableKey) {
-              setPublishableKey(activePubKey);
-            }
-            setEmbeddedOrderId(data.orderId || "");
-            setEmbeddedClientSecret(data.clientSecret);
-            setIsProcessing(false);
-            return;
-          }
+        if (outcome.session.publishableKey && !publishableKey) {
+          setPublishableKey(outcome.session.publishableKey);
         }
 
-        if (data.redirectUrl) {
-          window.location.assign(data.redirectUrl);
-          return;
-        }
+        setActiveCashAppSession(outcome.session);
+        setIsProcessing(false);
 
-        setFormError("Unexpected response from payment server.");
+        // On mobile viewports, open Cash App directly for approval
+        if (
+          typeof window !== "undefined" &&
+          window.matchMedia("(max-width: 767px)").matches &&
+          outcome.session.mobileAuthUrl
+        ) {
+          window.location.href = outcome.session.mobileAuthUrl;
+        }
       } catch (err) {
-        console.error("Stripe checkout submission error:", err);
+        console.error("Cash App checkout initialization error:", err);
         setFormError(
-          "Network error connecting to Stripe Checkout. Please try again."
+          toCustomerErrorMessage(
+            err,
+            "Unable to initialize Cash App Pay. Please try again."
+          )
         );
-      } finally {
         setIsProcessing(false);
       }
       return;
@@ -296,7 +262,8 @@ export default function CheckoutForm({
             info
           </span>
           <span>
-            Payment was cancelled before completion. Your selected package and details are preserved below whenever you&apos;re ready to continue.
+            Payment was cancelled before completion. Your selected package and
+            details are preserved below whenever you&apos;re ready to continue.
           </span>
         </div>
       )}
@@ -318,7 +285,6 @@ export default function CheckoutForm({
             </span>
           </div>
 
-          {/* Interactive Dropdown Trigger */}
           <div className="relative z-50 w-full" ref={dropdownRef}>
             <button
               type="button"
@@ -352,10 +318,10 @@ export default function CheckoutForm({
 
               <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-1 sm:ml-3">
                 <div className="text-right">
-                  <span className="text-[15px] sm:text-[18px] font-extrabold text-on-surface block leading-tight">
+                  <span className="text-[15px] sm:text-[18px] font-extrabold text-on-surface block leading-tight whitespace-nowrap">
                     {selectedPlan.price}
                   </span>
-                  <span className="text-[10px] sm:text-[11px] text-outline font-medium block">
+                  <span className="text-[10px] sm:text-[11px] text-outline font-medium block whitespace-nowrap">
                     {selectedPlan.cycle} USD
                   </span>
                 </div>
@@ -371,14 +337,13 @@ export default function CheckoutForm({
               </div>
             </button>
 
-            {/* Custom Dropdown Menu Floating with high z-index and elevation */}
             {dropdownOpen && (
               <div
                 className="absolute top-full left-0 right-0 mt-2 z-50 bg-surface-container-lowest rounded-xl sm:rounded-2xl border-2 border-primary/40 shadow-[0_24px_64px_rgba(20,5,45,0.45)] overflow-hidden p-2 space-y-1 animate-scale-in"
                 role="listbox"
               >
                 <div className="px-3 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-outline border-b border-outline-variant/20">
-                  Available Production Packages
+                  Available Service Packages
                 </div>
 
                 <div className="max-h-[300px] overflow-y-auto space-y-1 pr-1 custom-scrollbar">
@@ -427,17 +392,17 @@ export default function CheckoutForm({
                               )}
                             </div>
                             <span className="text-[10.5px] sm:text-[11px] text-on-surface-variant block truncate">
-                              {plan.desc}
+                              {plan.delivery} &bull; {plan.desc}
                             </span>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-1 sm:ml-2">
                           <div className="text-right">
-                            <span className="text-[13px] sm:text-[15px] font-bold text-on-surface block leading-tight">
+                            <span className="text-[13px] sm:text-[15px] font-bold text-on-surface block leading-tight whitespace-nowrap">
                               {plan.price}
                             </span>
-                            <span className="text-[10px] sm:text-[11px] text-outline block">
+                            <span className="text-[10px] sm:text-[11px] text-outline block whitespace-nowrap">
                               {plan.cycle} USD
                             </span>
                           </div>
@@ -457,55 +422,36 @@ export default function CheckoutForm({
         </div>
       </RevealOnScroll>
 
-      {/* ── Embedded Stripe Checkout Container (shown when step 1 triggers embedded mode) ── */}
-      {embeddedClientSecret && stripePromise ? (
-        <div
-          ref={embeddedSectionRef}
-          className="bg-surface-container-lowest rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-md border-2 border-primary/30 space-y-4 w-full max-w-full overflow-hidden animate-fade-in"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-outline-variant/20">
-            <div className="flex items-center gap-2.5">
-              <StripeLogo className="h-4 sm:h-5 w-auto" />
-              <div className="h-4 w-px bg-outline-variant/40" />
-              <div>
-                <span className="text-[13px] sm:text-[14px] font-bold text-on-surface block leading-tight">
-                  Complete Card &amp; Wallet Payment
-                </span>
-                {embeddedOrderId && (
-                  <span className="text-[11px] text-outline block">
-                    Order Ref: <strong>{embeddedOrderId}</strong> &bull; {email}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setEmbeddedClientSecret(null);
-                setEmbeddedOrderId("");
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-[12px] font-semibold text-on-surface-variant hover:text-primary transition-colors self-start sm:self-auto cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">
-                arrow_back
-              </span>
-              <span>Edit Order Details</span>
-            </button>
-          </div>
-
-          <div className="w-full rounded-xl overflow-hidden bg-white">
-            <EmbeddedCheckoutProvider
-              stripe={stripePromise}
-              options={{ clientSecret: embeddedClientSecret }}
-            >
-              <EmbeddedCheckout />
-            </EmbeddedCheckoutProvider>
-          </div>
+      {/* ── Cash App Mobile Redirect & Desktop QR Scanning System ── */}
+      {activeCashAppSession ? (
+        <div ref={paymentSectionRef}>
+          <CashAppPaymentPanel
+            selectedPlan={selectedPlan}
+            fullName={fullName.trim()}
+            email={email.trim()}
+            company={company.trim() || undefined}
+            country={country}
+            address={address.trim() || undefined}
+            initialSession={activeCashAppSession}
+            rememberAccount={rememberAccount}
+            onRememberAccountChange={setRememberAccount}
+            onBack={() => setActiveCashAppSession(null)}
+            onSettled={(settledPiId) => {
+              router.push(
+                `/checkout/success?payment_intent=${encodeURIComponent(
+                  settledPiId
+                )}`
+              );
+            }}
+          />
         </div>
       ) : (
         /* ── 2. Client Billing & Payment Form ── */
-        <RevealOnScroll variant="up" delay={80} className="relative z-10 w-full max-w-full">
+        <RevealOnScroll
+          variant="up"
+          delay={80}
+          className="relative z-10 w-full max-w-full"
+        >
           <form onSubmit={handleCheckout} className="space-y-6 w-full max-w-full">
             <div className="bg-surface-container-low rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm space-y-5 sm:space-y-6 border border-outline-variant/30 w-full max-w-full overflow-hidden">
               <div className="flex items-center justify-between pb-2 border-b border-outline-variant/20">
@@ -582,9 +528,13 @@ export default function CheckoutForm({
                       <option value="Australia">Australia</option>
                       <option value="Germany">Germany</option>
                       <option value="France">France</option>
-                      <option value="United Arab Emirates">United Arab Emirates</option>
+                      <option value="United Arab Emirates">
+                        United Arab Emirates
+                      </option>
                       <option value="Singapore">Singapore</option>
-                      <option value="Other International">Other International</option>
+                      <option value="Other International">
+                        Other International
+                      </option>
                     </select>
                   </div>
                 </div>
@@ -627,11 +577,11 @@ export default function CheckoutForm({
 
               {/* Payment Method Radio Options */}
               <div className="space-y-2.5 sm:space-y-3">
-                {/* Primary: Stripe Card / Digital Wallet */}
+                {/* Primary: Cash App Pay (Mobile App + Live QR Scanner) */}
                 <label
-                  onClick={() => setPaymentMethod("stripe")}
+                  onClick={() => setPaymentMethod("cashapp")}
                   className={`flex items-start gap-2.5 sm:gap-3.5 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 transition-all cursor-pointer ${
-                    paymentMethod === "stripe"
+                    paymentMethod === "cashapp"
                       ? "border-primary bg-primary/5 shadow-sm"
                       : "border-outline-variant/30 bg-surface-container-lowest hover:border-primary/40"
                   }`}
@@ -639,42 +589,27 @@ export default function CheckoutForm({
                   <input
                     type="radio"
                     name="paymentMethod"
-                    checked={paymentMethod === "stripe"}
-                    onChange={() => setPaymentMethod("stripe")}
+                    checked={paymentMethod === "cashapp"}
+                    onChange={() => setPaymentMethod("cashapp")}
                     className="mt-1 text-primary focus:ring-primary shrink-0 cursor-pointer"
                   />
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
-                        <StripeLogo className="h-4 sm:h-4.5 w-auto" />
+                        <CashAppMark />
                         <span className="text-[13.5px] sm:text-[15px] font-bold text-on-surface leading-snug">
-                          Credit / Debit Card &amp; Digital Pay
+                          Cash App Pay (App &amp; QR Scan)
                         </span>
                       </div>
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider shrink-0">
-                        Instant Checkout
+                        Instant Approval
                       </span>
                     </div>
                     <p className="text-[12px] sm:text-[13px] text-on-surface-variant leading-snug">
-                      Pay securely via Stripe using <strong>Visa</strong>, <strong>Mastercard</strong>, <strong>American Express</strong>, <strong>Apple Pay</strong>, or <strong>Google Pay</strong>.
+                      Opens the <strong>Cash App</strong> mobile app directly on
+                      phones or displays a live 10-second auto-refreshing{" "}
+                      <strong>QR code</strong> to scan on desktop.
                     </p>
-                    <div className="flex items-center gap-1.5 pt-1 flex-wrap">
-                      <PaymentBadge className="px-1.5 py-0.5" title="Visa">
-                        <VisaLogo className="h-2.5 w-auto" />
-                      </PaymentBadge>
-                      <PaymentBadge className="px-1.5 py-0.5" title="Mastercard">
-                        <MastercardLogo className="h-3 w-auto" />
-                      </PaymentBadge>
-                      <PaymentBadge className="px-1.5 py-0.5" title="American Express">
-                        <AmexLogo className="h-3 w-auto" />
-                      </PaymentBadge>
-                      <PaymentBadge className="px-1.5 py-0.5 text-black" title="Apple Pay">
-                        <ApplePayLogo className="h-2.5 w-auto" />
-                      </PaymentBadge>
-                      <PaymentBadge className="px-1.5 py-0.5" title="Google Pay">
-                        <GooglePayLogo className="h-3 w-auto" />
-                      </PaymentBadge>
-                    </div>
                   </div>
                 </label>
 
@@ -701,17 +636,19 @@ export default function CheckoutForm({
                       </span>
                       <div className="flex items-center gap-1 text-[#163300] bg-white px-2 py-0.5 rounded-md border border-black/10 shrink-0">
                         <WiseLogo className="h-3 w-auto text-[#2ed06e]" />
-                        <span className="font-extrabold text-[9.5px] tracking-tight">WISE</span>
+                        <span className="font-extrabold text-[9.5px] tracking-tight">
+                          WISE
+                        </span>
                       </div>
                     </div>
                     <span className="text-[12px] text-on-surface-variant block">
-                      Request an official commercial invoice for ACH or SWIFT bank remittance.
+                      Request an official commercial invoice for ACH or SWIFT
+                      bank remittance.
                     </span>
                   </div>
                 </label>
               </div>
 
-              {/* ── Subscription Disclosure (if applicable) ── */}
               {isMonthly && (
                 <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container border border-outline-variant/30 space-y-1 text-[12px] sm:text-[13px] break-words">
                   <div className="flex items-center gap-1.5 font-bold text-primary">
@@ -721,7 +658,18 @@ export default function CheckoutForm({
                     <span>Subscription &amp; Renewal Terms</span>
                   </div>
                   <p className="text-on-surface-variant leading-relaxed">
-                    By subscribing, you authorize ASHIVOX LLC to bill your selected payment method <strong>{selectedPlan.price} USD every 30 days</strong> until cancelled. Cancel anytime with thirty (30) days notice via <a href="mailto:support@ashivox.net" className="text-primary underline">support@ashivox.net</a>. No cancellation fees apply.
+                    By subscribing, you authorize ASHIVOX LLC to bill your
+                    selected payment method{" "}
+                    <strong>{selectedPlan.price} USD every 30 days</strong>{" "}
+                    until cancelled. Cancel anytime with thirty (30) days notice
+                    via{" "}
+                    <a
+                      href="mailto:support@ashivox.net"
+                      className="text-primary underline"
+                    >
+                      support@ashivox.net
+                    </a>
+                    . No cancellation fees apply.
                   </p>
                 </div>
               )}
@@ -738,15 +686,27 @@ export default function CheckoutForm({
                   />
                   <span className="text-[12px] sm:text-[13px] text-on-surface-variant leading-relaxed break-words">
                     I agree to the ASHIVOX LLC{" "}
-                    <Link href="/terms" target="_blank" className="text-primary font-semibold underline">
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="text-primary font-semibold underline"
+                    >
                       Terms of Service
                     </Link>
                     ,{" "}
-                    <Link href="/privacy" target="_blank" className="text-primary font-semibold underline">
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="text-primary font-semibold underline"
+                    >
                       Privacy Policy
                     </Link>
                     , and{" "}
-                    <Link href="/refund-policy" target="_blank" className="text-primary font-semibold underline">
+                    <Link
+                      href="/refund-policy"
+                      target="_blank"
+                      className="text-primary font-semibold underline"
+                    >
                       Refund &amp; Cancellation Policy
                     </Link>
                     .
@@ -773,18 +733,18 @@ export default function CheckoutForm({
                         progress_activity
                       </span>
                       <span className="whitespace-nowrap truncate">
-                        {paymentMethod === "stripe"
-                          ? "Initializing Stripe Checkout..."
+                        {paymentMethod === "cashapp"
+                          ? "Connecting to Cash App Pay..."
                           : "Submitting Wire Request..."}
                       </span>
                     </>
-                  ) : paymentMethod === "stripe" ? (
+                  ) : paymentMethod === "cashapp" ? (
                     <>
                       <span className="sm:hidden whitespace-nowrap">
-                        Pay Now • {selectedPlan.price} USD
+                        Pay with Cash App &bull; {selectedPlan.price} USD
                       </span>
                       <span className="hidden sm:inline whitespace-nowrap">
-                        Continue to Stripe Checkout ({selectedPlan.price} USD)
+                        Continue to Cash App Pay ({selectedPlan.price} USD)
                       </span>
                       <span className="material-symbols-outlined text-[18px] sm:text-[20px] shrink-0">
                         arrow_forward
@@ -793,7 +753,7 @@ export default function CheckoutForm({
                   ) : (
                     <>
                       <span className="sm:hidden whitespace-nowrap">
-                        Request Invoice • {selectedPlan.price} USD
+                        Request Invoice &bull; {selectedPlan.price} USD
                       </span>
                       <span className="hidden sm:inline whitespace-nowrap">
                         Request ACH / Wire Invoice ({selectedPlan.price} USD)

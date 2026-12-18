@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import {
+  fulfillConfirmedPaymentIntent,
   fulfillConfirmedStripeSession,
   getStripeClient,
 } from "../../../lib/stripe";
@@ -46,6 +47,14 @@ export async function POST(request: Request) {
       case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
         await fulfillConfirmedStripeSession(session, stripe);
+        break;
+      }
+
+      case "payment_intent.succeeded": {
+        const intent = event.data.object as Stripe.PaymentIntent;
+        if (intent.metadata?.source === "checkout-cashapp") {
+          await fulfillConfirmedPaymentIntent(intent, stripe);
+        }
         break;
       }
 
