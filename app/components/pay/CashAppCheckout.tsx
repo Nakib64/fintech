@@ -62,6 +62,7 @@ export default function CashAppCheckout() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawAmount = searchParams.get("amount");
+  const rawName = searchParams.get("name")?.trim() || "";
   const rawOrder = searchParams.get("order");
   const rawReturnUrl = searchParams.get("return_url");
   const returnedPaymentIntent = searchParams.get("payment_intent");
@@ -99,7 +100,7 @@ export default function CashAppCheckout() {
   const [publishableKey, setPublishableKey] = useState<string | null>(
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null
   );
-  const [rememberAccount, setRememberAccount] = useState(true);
+  const rememberAccount = true;
   const [isButtonBusy, setIsButtonBusy] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string>("");
 
@@ -120,6 +121,7 @@ export default function CashAppCheckout() {
 
   const activePiRef = useRef<string | null>(null);
   const isFetchingQrRef = useRef(false);
+  const mobileRedirectedRef = useRef(false);
   const qrBlockedByErrorRef = useRef(false);
   const remainingRef = useRef<number>(QR_REFRESH_SECONDS);
   const mountedRef = useRef(true);
@@ -165,6 +167,7 @@ export default function CashAppCheckout() {
     async (previousPiId?: string | null) => {
       const outcome = await createAndConfirmCashappSession({
         amountUsd: numericAmount,
+        fullName: rawName || undefined,
         orderNo: displayOrderNo,
         rememberAccount,
         previousPaymentIntentId: previousPiId,
@@ -178,6 +181,7 @@ export default function CashAppCheckout() {
     },
     [
       numericAmount,
+      rawName,
       displayOrderNo,
       rememberAccount,
       publishableKey,
@@ -386,26 +390,77 @@ export default function CashAppCheckout() {
     displayOrderNo,
   ]);
 
-  // Button handler: Mobile redirects immediately to Cash App; Desktop opens Cash App auth link / refreshes QR
-  const handleCashAppPayClick = async () => {
-    setErrorBanner("");
-    qrBlockedByErrorRef.current = false;
-    setIsButtonBusy(true);
+  // On Mobile: immediately open Cash App directly without requiring another button click
+  useEffect(() => {
+    if (
+      !isClientHydrated ||
+      !isMobile ||
+      paymentSuccess ||
+      returnedPaymentIntent ||
+      mobileRedirectedRef.current
+    ) {
+      return;
+    }
 
-    try {
-      // On desktop, redirect via direct Cash App auth link when available, or refresh the Cash App QR
-      if (!isMobile && qrSession) {
-        if (qrSession.mobileAuthUrl) {
-          window.open(qrSession.mobileAuthUrl, "_blank", "noopener,noreferrer");
+    mobileRedirectedRef.current = true;
+    let active = true;
+
+    const launchMobileCashApp = async () => {
+      setIsButtonBusy(true);
+      setErrorBanner("");
+      try {
+        const outcome = await initializeCashAppIntent(activePiRef.current);
+        if (!active || !mountedRef.current) return;
+
+        if (outcome.settled) {
+          setPaymentSuccess({
+            paymentIntentId: outcome.paymentIntentId,
+            amountCents: outcome.amountCents,
+            orderNo: outcome.orderNo,
+          });
           setIsButtonBusy(false);
           return;
         }
-        await refreshDesktopQr();
-        setIsButtonBusy(false);
-        return;
-      }
 
-      // Mobile or fresh session: generate & confirm Cash App session, then redirect directly to Cash App
+        activePiRef.current = outcome.session.paymentIntentId;
+        if (outcome.session.mobileAuthUrl) {
+          window.location.href = outcome.session.mobileAuthUrl;
+          return;
+        }
+
+        throw new Error("Unable to launch Cash App right now. Please try again.");
+      } catch (err) {
+        if (active && mountedRef.current) {
+          setIsButtonBusy(false);
+          setErrorBanner(
+            toCustomerErrorMessage(err, "Unable to connect to Cash App.")
+          );
+        }
+      }
+    };
+
+    const kickoff = setTimeout(() => {
+      void launchMobileCashApp();
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(kickoff);
+    };
+  }, [
+    isClientHydrated,
+    isMobile,
+    paymentSuccess,
+    returnedPaymentIntent,
+    initializeCashAppIntent,
+  ]);
+
+  // Mobile fallback retry handler (only used if redirect fails/is declined)
+  const handleMobileRetry = async () => {
+    setErrorBanner("");
+    setIsButtonBusy(true);
+
+    try {
       const outcome = await initializeCashAppIntent(activePiRef.current);
       if (outcome.settled) {
         setPaymentSuccess({
@@ -418,17 +473,8 @@ export default function CashAppCheckout() {
       }
 
       activePiRef.current = outcome.session.paymentIntentId;
-
       if (outcome.session.mobileAuthUrl) {
         window.location.href = outcome.session.mobileAuthUrl;
-        return;
-      }
-
-      if (!isMobile && outcome.session.qrImageUrl) {
-        setQrSrcMode("direct");
-        setQrImageError(false);
-        setQrSession(outcome.session);
-        setIsButtonBusy(false);
         return;
       }
 
@@ -536,7 +582,7 @@ export default function CashAppCheckout() {
               {/* Blue Amount Box */}
               <div className="rounded-xl bg-[#ebf1ff] p-5 sm:p-6 space-y-2.5">
                 <div className="text-[14px] font-semibold text-slate-900">
-                  Recharge Amount
+                  Payment Amount
                 </div>
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-[16px] sm:text-[18px] font-extrabold text-[#3b66f5]">
@@ -546,6 +592,11 @@ export default function CashAppCheckout() {
                     {formattedAmount}
                   </span>
                 </div>
+                {rawName && (
+                  <p className="text-[12.5px] font-medium text-slate-600 pt-1">
+                    Payer: <strong className="text-slate-800">{rawName}</strong>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -555,7 +606,7 @@ export default function CashAppCheckout() {
             </div>
           </div>
 
-          {/* ── Right Column: Cash App Pay Button, Remember Toggle, Desktop QR, Security Badges ── */}
+          {/* ── Right Column: Mobile Direct App Redirect OR Desktop QR Scanner (No Open-App Button on Desktop) ── */}
           <div className="md:col-span-6">
             <div className="h-full rounded-xl bg-[#f5f7fc] p-5 sm:p-7 flex flex-col justify-between gap-5">
               <div className="space-y-3.5">
@@ -571,44 +622,40 @@ export default function CashAppCheckout() {
                   </div>
                 )}
 
-                {/* Black Cash App Pay Button */}
-                <button
-                  type="button"
-                  disabled={isButtonBusy || verifyingReturn}
-                  onClick={handleCashAppPayClick}
-                  className="w-full h-12 sm:h-[52px] rounded-lg bg-[#1d1e20] hover:bg-[#111214] active:scale-[0.99] text-white font-bold text-[15.5px] flex items-center justify-center gap-2.5 shadow-sm transition-all cursor-pointer disabled:opacity-60"
-                >
-                  <CashAppMark />
-                  <span>
-                    {isButtonBusy ? "Connecting to Cash App..." : "Cash App Pay"}
-                  </span>
-                </button>
+                {/* Mobile View: Automatic Cash App App Launch (+ fallback button only if needed) */}
+                {isClientHydrated && isMobile && !verifyingReturn && (
+                  <div className="rounded-xl bg-white border border-slate-200/90 p-5 text-center space-y-4 shadow-xs">
+                    {!errorBanner ? (
+                      <div className="py-4 flex flex-col items-center justify-center gap-3">
+                        <div className="w-8 h-8 border-2 border-slate-300 border-t-[#00d64f] rounded-full animate-spin" />
+                        <div className="space-y-1">
+                          <p className="text-[14px] font-bold text-slate-900">
+                            Opening Cash App...
+                          </p>
+                          <p className="text-[12px] text-slate-500">
+                            You will be redirected to approve USD {formattedAmount}.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isButtonBusy}
+                        onClick={handleMobileRetry}
+                        className="w-full h-12 rounded-lg bg-[#1d1e20] hover:bg-[#111214] active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                      >
+                        <CashAppMark />
+                        <span>
+                          {isButtonBusy ? "Connecting to Cash App..." : "Try Cash App Again"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
 
-                {/* Remember Cash App Account Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setRememberAccount((v) => !v)}
-                  className="inline-flex items-center gap-2 text-left cursor-pointer group"
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors shrink-0 ${
-                      rememberAccount
-                        ? "bg-[#00c244] text-white"
-                        : "border border-slate-300 bg-white text-transparent"
-                    }`}
-                  >
-                    <svg viewBox="0 0 16 16" className="w-2.5 h-2.5 fill-current">
-                      <path d="M6.4 11.2L3.2 8l1.1-1.1 2.1 2.1 5.3-5.3L12.8 4.8z" />
-                    </svg>
-                  </span>
-                  <span className="text-[12.5px] text-slate-500 group-hover:text-slate-800 transition-colors">
-                    Remember Cash App account
-                  </span>
-                </button>
-
-                {/* Desktop QR Code Box (Automatically Shown on Desktop, Auto-Refreshes every 10s) */}
+                {/* Desktop QR Code Scanner (No Open-App Button Shown on Desktop, Auto-Refreshes every 10s) */}
                 {isClientHydrated && !isMobile && (
-                  <div className="mt-2 rounded-xl bg-white border border-slate-200/90 p-4 text-center space-y-2.5 shadow-xs">
+                  <div className="rounded-xl bg-white border border-slate-200/90 p-4 text-center space-y-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-[#00d64f] animate-pulse" />
@@ -632,8 +679,8 @@ export default function CashAppCheckout() {
                                 : qrSession.qrImageUrl
                             }
                             alt="Cash App Pay QR Code"
-                            width={168}
-                            height={168}
+                            width={184}
+                            height={184}
                             unoptimized
                             onError={() => {
                               if (qrSrcMode === "direct") {
@@ -646,12 +693,15 @@ export default function CashAppCheckout() {
                                 );
                               }
                             }}
-                            className="w-[168px] h-[168px] object-contain"
+                            className="w-[184px] h-[184px] object-contain"
                           />
                         </div>
+                        <p className="text-[11.5px] text-slate-500">
+                          Open Cash App on your phone and scan to approve USD {formattedAmount}.
+                        </p>
                       </div>
                     ) : errorBanner ? (
-                      <div className="h-[140px] flex flex-col items-center justify-center text-slate-500 text-[12px] gap-2.5 px-3">
+                      <div className="h-[160px] flex flex-col items-center justify-center text-slate-500 text-[12px] gap-2.5 px-3">
                         <span>Cash App QR unavailable</span>
                         <button
                           type="button"
@@ -668,7 +718,7 @@ export default function CashAppCheckout() {
                         </button>
                       </div>
                     ) : (
-                      <div className="h-[180px] flex flex-col items-center justify-center text-slate-400 text-[12px] gap-2">
+                      <div className="h-[200px] flex flex-col items-center justify-center text-slate-400 text-[12px] gap-2">
                         <div className="w-6 h-6 border-2 border-slate-300 border-t-[#00d64f] rounded-full animate-spin" />
                         <span>Generating secure Cash App QR...</span>
                       </div>

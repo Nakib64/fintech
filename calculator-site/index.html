@@ -3,42 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Quick Package Calculator</title>
-  <meta name="description" content="Enter your budget amount to match the nearest package and continue to checkout." />
+  <title>Pay with Cash App</title>
+  <meta name="description" content="Enter your details to continue to Cash App Pay checkout." />
   <style>
     :root {
-      --bg-cash: #00d632;
-      --pill-bg: rgba(0, 0, 0, 0.16);
-      --key-bg: rgba(255, 255, 255, 0.17);
-      --key-hover: rgba(255, 255, 255, 0.24);
-      --key-active: rgba(255, 255, 255, 0.32);
-      --btn-pay: #0e0f11;
-      --btn-pay-hover: #1c1e22;
-      --text-white: #ffffff;
-      --text-muted: rgba(255, 255, 255, 0.86);
+      --bg-canvas: #0f172a;
+      --card-bg: #1c2436;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: #131b2b;
+      --input-border: #2e3b52;
+      --input-focus: #2563eb;
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --text-main: #f8fafc;
+      --text-label: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
 
-    html {
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg-cash);
-    }
-
-    body {
+    html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       min-height: 100vh;
       min-height: 100dvh;
-      background-color: var(--bg-cash);
+      background-color: var(--bg-canvas);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      color: var(--text-white);
+      color: var(--text-main);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -47,455 +43,307 @@
 
     .page-wrap {
       width: 100%;
-      max-width: 430px;
-      min-height: 100dvh;
-      padding: 24px 20px 26px;
+      max-width: 440px;
+      padding: 20px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
     }
 
-    .calc-card {
+    .pay-card {
       width: 100%;
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 36px 30px 30px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
       align-items: center;
+    }
+
+    /* White badge holding Cash App icon */
+    .cash-logo-tile {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
       justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .cash-logo-inner {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background-color: #00d64f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cash-logo-inner svg {
+      width: 20px;
+      height: 20px;
+      fill: #ffffff;
+      display: block;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    .card-subtitle {
+      margin: 8px 0 26px;
+      font-size: 13.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .pay-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
       gap: 18px;
     }
 
-    /* Header & Secure Payment pill */
-    .header-group {
+    .field-group {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      text-align: center;
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: 27px;
-      font-weight: 700;
-      letter-spacing: -0.4px;
-      color: var(--text-white);
-      line-height: 1.15;
-    }
-
-    .secure-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--pill-bg);
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-white);
-      line-height: 1;
-    }
-
-    .secure-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-white);
-      flex-shrink: 0;
-    }
-
-    /* Centered Amount Display */
-    .amount-block {
+      gap: 7px;
       width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      margin: 6px 0 2px;
     }
 
-    .amount-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .amount-row {
-      display: inline-flex;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 2px;
-      max-width: 100%;
-      overflow: hidden;
-    }
-
-    .amount-symbol {
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1.2;
-      margin-top: 4px;
-      color: var(--text-white);
-    }
-
-    .amount-value {
-      font-size: clamp(46px, 14vw, 60px);
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: -1.5px;
-      color: var(--text-white);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .matched-pill {
-      margin-top: 4px;
-      min-height: 28px;
-      max-width: 100%;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--pill-bg);
-      color: var(--text-white);
-      font-size: 12px;
+    .field-label {
+      font-size: 12.5px;
       font-weight: 600;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      opacity: 0;
-      transition: opacity 0.15s ease;
+      color: var(--text-label);
+      letter-spacing: 0.1px;
     }
 
-    .matched-pill.visible {
-      opacity: 1;
-    }
-
-    /* 3x4 Translucent Cash App Keypad */
-    .keypad {
+    .field-control {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 4px;
-    }
-
-    .key {
-      height: 60px;
-      border: 0;
-      border-radius: 14px;
-      background: var(--key-bg);
-      color: var(--text-white);
-      font-size: 24px;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--input-border);
+      background-color: var(--input-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14.5px;
       font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field-control::placeholder {
+      color: var(--text-dim);
+      font-weight: 400;
+    }
+
+    .field-control:focus {
+      border-color: var(--input-focus);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+
+    .select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .select-wrap select.field-control {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 40px;
       cursor: pointer;
+    }
+
+    .select-wrap select.field-control.is-empty {
+      color: var(--text-main);
+    }
+
+    .select-wrap select option {
+      background-color: #131b2b;
+      color: #f8fafc;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--text-muted);
       display: flex;
       align-items: center;
-      justify-content: center;
-      transition: transform 0.08s ease, background-color 0.14s ease;
-      font-variant-numeric: tabular-nums;
     }
 
-    .key:hover {
-      background: var(--key-hover);
-    }
-
-    .key:active {
-      transform: scale(0.96);
-      background: var(--key-active);
-    }
-
-    .key-back svg {
-      width: 24px;
-      height: 24px;
+    .select-chevron svg {
+      width: 16px;
+      height: 16px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 1.85;
+      stroke-width: 2.2;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
-    /* Bottom Action Area */
-    .action-group {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      margin-top: 2px;
+    .error-msg {
+      display: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: 9px;
+      padding: 9px 12px;
+      text-align: center;
     }
 
-    .pay-btn {
+    .error-msg.visible {
+      display: block;
+    }
+
+    .submit-btn {
       width: 100%;
-      height: 54px;
+      height: 46px;
+      margin-top: 2px;
       border: 0;
-      border-radius: 14px;
-      background: var(--btn-pay);
-      color: var(--text-white);
-      font-size: 16.5px;
-      font-weight: 700;
-      letter-spacing: 0.1px;
+      border-radius: 10px;
+      background-color: var(--btn-primary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.1s ease, background-color 0.15s ease;
+      transition: background-color 0.15s ease, transform 0.1s ease;
     }
 
-    .pay-btn:hover {
-      background: var(--btn-pay-hover);
+    .submit-btn:hover {
+      background-color: var(--btn-primary-hover);
     }
 
-    .pay-btn:active {
-      transform: scale(0.985);
+    .submit-btn:active {
+      transform: scale(0.99);
     }
 
-    .status-hint {
-      min-height: 16px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #ffffff;
-      background: rgba(0, 0, 0, 0.22);
-      padding: 4px 12px;
-      border-radius: 999px;
-      text-align: center;
-      display: none;
-    }
-
-    .status-hint.visible {
-      display: inline-block;
-    }
-
-    .foot-note {
-      margin-top: 2px;
-      font-size: 12px;
+    .gateway-note {
+      margin: 18px 0 0;
+      font-size: 11.5px;
       font-weight: 400;
-      color: var(--text-muted);
+      color: var(--text-dim);
       text-align: center;
-      line-height: 1.35;
     }
 
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px); }
-      75% { transform: translateX(6px); }
-    }
-
-    .shake {
-      animation: shake 0.28s ease-in-out;
-    }
-
-    /* Compact height phones */
-    @media (max-height: 670px) and (max-width: 639px) {
-      .page-wrap { padding: 14px 18px 18px; }
-      .calc-card { gap: 12px; }
-      .key { height: 50px; font-size: 22px; }
-      .pay-btn { height: 50px; }
-      .amount-value { font-size: 46px; }
-    }
-
-    /* Tablet & Laptop/Desktop (640px+ width, 540px+ height):
-       Takes 60% of viewport height with proportional width based on height;
-       mobile keeps the edge-to-edge full-screen layout unchanged */
-    @media (min-width: 640px) and (min-height: 540px) {
+    @media (max-width: 480px) {
       .page-wrap {
-        width: auto;
-        max-width: none;
-        min-height: 100dvh;
-        padding: 0 24px;
+        padding: 16px;
       }
 
-      .calc-card {
-        --card-h: clamp(410px, 60vh, 960px);
-        --card-h: clamp(410px, 60dvh, 960px);
-        --card-w: min(calc(var(--card-h) * 0.88), 92vw);
-        width: var(--card-w);
-        height: var(--card-h);
-        container-type: size;
-        justify-content: space-between;
-        gap: calc(var(--card-h) * 0.016);
-        padding: calc(var(--card-h) * 0.038) calc(var(--card-h) * 0.044);
-        border-radius: clamp(20px, calc(var(--card-h) * 0.042), 38px);
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.14);
-      }
-
-      .header-group {
-        flex: 0 0 auto;
-        gap: 1.3cqh;
-      }
-
-      .brand-title {
-        font-size: clamp(20px, min(4.1cqh, 5.2cqw), 38px);
-      }
-
-      .secure-pill {
-        font-size: clamp(11px, min(2cqh, 2.6cqw), 18px);
-        padding: 0.8cqh 2cqh;
-        gap: 1cqh;
-      }
-
-      .secure-dot {
-        width: clamp(6px, 1.05cqh, 10px);
-        height: clamp(6px, 1.05cqh, 10px);
-      }
-
-      .amount-block {
-        flex: 0 0 auto;
-        margin: 0;
-        gap: 0.6cqh;
-      }
-
-      .amount-label {
-        font-size: clamp(10px, min(1.8cqh, 2.3cqw), 16px);
-      }
-
-      .amount-symbol {
-        font-size: clamp(20px, min(4.4cqh, 5.4cqw), 42px);
-        margin-top: 0.5cqh;
-      }
-
-      .amount-value {
-        font-size: clamp(32px, min(9cqh, 11.8cqw), 82px);
-      }
-
-      .matched-pill {
-        min-height: 3.4cqh;
-        margin-top: 0.4cqh;
-        padding: 0.7cqh 1.8cqh;
-        font-size: clamp(10.5px, min(1.9cqh, 2.5cqw), 16px);
-      }
-
-      .keypad {
-        flex: 4.5 1 0;
-        min-height: 0;
-        margin-top: 0;
-        grid-template-rows: repeat(4, 1fr);
-        gap: 1.5cqh;
-      }
-
-      .key {
-        height: 100%;
-        border-radius: clamp(11px, 2.4cqh, 22px);
-        font-size: clamp(18px, min(3.9cqh, 4.9cqw), 36px);
-      }
-
-      .key-back svg {
-        width: clamp(18px, 3.9cqh, 34px);
-        height: clamp(18px, 3.9cqh, 34px);
-      }
-
-      .action-group {
-        flex: 1.4 1 0;
-        min-height: 0;
-        justify-content: flex-end;
-        margin-top: 0;
-        gap: 1.2cqh;
-      }
-
-      .pay-btn {
-        flex: 1 1 0;
-        min-height: 0;
-        max-height: 10cqh;
-        height: auto;
-        border-radius: clamp(12px, 2.4cqh, 22px);
-        font-size: clamp(15px, min(2.85cqh, 3.5cqw), 25px);
-      }
-
-      .status-hint {
-        font-size: clamp(10.5px, min(1.85cqh, 2.4cqw), 15px);
-      }
-
-      .foot-note {
-        flex: 0 0 auto;
-        margin-top: 0;
-        font-size: clamp(10.5px, min(1.85cqh, 2.4cqw), 16px);
+      .pay-card {
+        padding: 28px 20px 24px;
       }
     }
   </style>
 </head>
 <body>
   <main class="page-wrap">
-    <section class="calc-card" aria-label="Package Amount Calculator">
-      <div class="header-group">
-        <h1 class="brand-title">Cash App Pay</h1>
-        <div class="secure-pill">
-          <span class="secure-dot"></span>
-          <span>Secure Payment</span>
-        </div>
-      </div>
-
-      <div class="amount-block" id="amountBlock">
-        <div class="amount-label">AMOUNT</div>
-        <div class="amount-row">
-          <span class="amount-symbol">$</span>
-          <span class="amount-value" id="amountDisplay">0.00</span>
-        </div>
-        <div class="matched-pill" id="matchedPill" aria-live="polite"></div>
-      </div>
-
-      <div class="keypad" role="group" aria-label="Numeric Keypad">
-        <button type="button" class="key" data-digit="1">1</button>
-        <button type="button" class="key" data-digit="2">2</button>
-        <button type="button" class="key" data-digit="3">3</button>
-
-        <button type="button" class="key" data-digit="4">4</button>
-        <button type="button" class="key" data-digit="5">5</button>
-        <button type="button" class="key" data-digit="6">6</button>
-
-        <button type="button" class="key" data-digit="7">7</button>
-        <button type="button" class="key" data-digit="8">8</button>
-        <button type="button" class="key" data-digit="9">9</button>
-
-        <button type="button" class="key" data-digit=".">.</button>
-        <button type="button" class="key" data-digit="0">0</button>
-        <button type="button" class="key key-back" data-action="backspace" aria-label="Backspace">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 6H9.5a2 2 0 0 0-1.56.75L3 12l4.94 5.25A2 2 0 0 0 9.5 18H21a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 21 6Z" />
-            <path d="m17 10-4 4" />
-            <path d="m13 10 4 4" />
+    <section class="pay-card" aria-label="Pay with Cash App">
+      <div class="cash-logo-tile" aria-hidden="true">
+        <div class="cash-logo-inner">
+          <svg viewBox="0 0 24 24">
+            <path d="M13.56 10.6c-1.85-.55-2.5-.92-2.5-1.66 0-.7.68-1.18 1.78-1.18.98 0 1.88.35 2.6.95.2.17.5.15.68-.04l1.13-1.2a.49.49 0 0 0-.04-.7c-.87-.74-1.94-1.22-3.15-1.38V4.2a.5.5 0 0 0-.5-.5h-1.48a.5.5 0 0 0-.5.5v1.18c-2.2.28-3.68 1.66-3.68 3.63 0 2.08 1.46 3.12 3.96 3.84 1.66.48 2.34.92 2.34 1.72 0 .77-.76 1.29-1.92 1.29-1.14 0-2.16-.44-2.96-1.16a.5.5 0 0 0-.7.02l-1.17 1.22a.5.5 0 0 0 .02.71c.97.87 2.2 1.42 3.55 1.59v1.26c0 .28.22.5.5.5h1.48a.5.5 0 0 0 .5-.5v-1.26c2.38-.29 3.88-1.76 3.88-3.79 0-2.06-1.33-3.11-4.1-3.85z" />
           </svg>
-        </button>
+        </div>
       </div>
 
-      <div class="action-group">
-        <div class="status-hint" id="statusHint" role="status" aria-live="polite"></div>
-        <button type="button" class="pay-btn" id="payBtn">Pay</button>
-        <div class="foot-note">You will continue to our secure marketplace checkout.</div>
-      </div>
+      <h1 class="card-title">Pay with Cash App</h1>
+      <p class="card-subtitle">Enter your details to continue to payment.</p>
+
+      <form class="pay-form" id="cashAppForm" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="fullNameInput">Full Name</label>
+          <input
+            id="fullNameInput"
+            name="fullName"
+            type="text"
+            class="field-control"
+            placeholder="Jane Smith"
+            autocomplete="name"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="amountSelect">Amount (USD)</label>
+          <div class="select-wrap">
+            <select
+              id="amountSelect"
+              name="amount"
+              class="field-control is-empty"
+              required
+            >
+              <option value="" selected disabled>Select amount...</option>
+            </select>
+            <span class="select-chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </div>
+        </div>
+
+        <div class="error-msg" id="errorBanner" role="alert"></div>
+
+        <button type="submit" class="submit-btn" id="continueBtn">
+          Continue to payment
+        </button>
+      </form>
+
+      <p class="gateway-note">Secured by the payment gateway.</p>
     </section>
   </main>
 
   <script>
     (function () {
-      const PACKAGES = [
-        { id: "social-template-kit", name: "Social Media Template Kit", price: 10.99, cycle: "/project", delivery: "2 Days" },
-        { id: "basic-logo-design", name: "Basic Logo Design", price: 15.99, cycle: "/project", delivery: "3 Days" },
-        { id: "content-20", name: "Content Writing - Social Captions", price: 20.99, cycle: "/project", delivery: "24 Hours" },
-        { id: "custom-thumbnail-pack", name: "Custom Thumbnail Pack", price: 25.99, cycle: "/project", delivery: "2 Days" },
-        { id: "content-calendar-planning", name: "Content Calendar Planning", price: 30.99, cycle: "/project", delivery: "2 Days" },
-        { id: "email-marketing-template", name: "Email Marketing Template", price: 35.99, cycle: "/project", delivery: "3 Days" },
-        { id: "social-media-audit", name: "Social Media Audit", price: 40.99, cycle: "/project", delivery: "2 Days" },
-        { id: "seo-keyword-research", name: "SEO Keyword Research", price: 45.99, cycle: "/project", delivery: "3 Days" },
-        { id: "video-50", name: "Video Editing - Starter", price: 50.99, cycle: "/project", delivery: "2-3 Days" },
-        { id: "landing-page-design", name: "Landing Page Design", price: 55.99, cycle: "/project", delivery: "5 Days" },
-        { id: "content-60", name: "Content Writing - SEO Blog", price: 60.99, cycle: "/project", delivery: "2 Days" },
-        { id: "brand-style-guide", name: "Brand Style Guide", price: 65.99, cycle: "/project", delivery: "4 Days" },
-        { id: "social-media-ad-creative", name: "Social Media Ad Creative", price: 75.99, cycle: "/project", delivery: "3 Days" },
-        { id: "content-80", name: "Content Writing - In-Depth Article", price: 80.99, cycle: "/project", delivery: "3 Days" },
-        { id: "full-brand-identity-package", name: "Full Brand Identity Package", price: 85.99, cycle: "/project", delivery: "7 Days" },
-        { id: "competitor-analysis-report", name: "Competitor Analysis & Report", price: 95.99, cycle: "/project", delivery: "4 Days" },
-        { id: "video-100", name: "Video Editing - Professional", price: 100.99, cycle: "/project", delivery: "3-5 Days" },
-        { id: "content-120", name: "Content Writing - Authority Guide / E-book", price: 120.99, cycle: "/project", delivery: "4-5 Days" },
-        { id: "video-150", name: "Video Editing - Advanced", price: 150.99, cycle: "/project", delivery: "4-6 Days" },
-        { id: "video-200", name: "Video Editing - Premium Studio", price: 200.99, cycle: "/project", delivery: "5-7 Days" },
-        { id: "social-300", name: "Social Media - Starter Growth", price: 300.99, cycle: "/mo", delivery: "Monthly" },
-        { id: "social-400", name: "Social Media - Growth Retainer", price: 400.99, cycle: "/mo", delivery: "Monthly" },
-        { id: "social-500", name: "Social Media - Pro Acceleration", price: 500.99, cycle: "/mo", delivery: "Monthly" },
-        { id: "social-600", name: "Social Media - 360 Omnichannel", price: 600.99, cycle: "/mo", delivery: "Monthly" }
+      const AMOUNTS = [
+        10.99,
+        15.99,
+        20.99,
+        25.99,
+        30.99,
+        35.99,
+        40.99,
+        45.99,
+        50.99,
+        55.99,
+        60.99,
+        65.99,
+        75.99,
+        80.99,
+        85.99,
+        95.99,
+        99.99,
+        119.99,
+        149.99,
+        199.99,
+        299.99,
+        399.99,
+        499.99,
+        599.99
       ];
 
       const urlParams = new URLSearchParams(window.location.search);
@@ -503,156 +351,82 @@
         window.location.hostname === "localhost" ||
         window.location.hostname === "127.0.0.1" ||
         window.location.protocol === "file:";
-      const CHECKOUT_BASE_URL =
+      const PAY_BASE_URL =
         urlParams.get("target") ||
-        (isLocal ? "http://localhost:3000/checkout" : "https://www.ashivox.net/checkout");
+        (isLocal ? "http://localhost:3000/pay" : "https://www.ashivox.net/pay");
 
-      const amountDisplay = document.getElementById("amountDisplay");
-      const amountBlock = document.getElementById("amountBlock");
-      const matchedPill = document.getElementById("matchedPill");
-      const payBtn = document.getElementById("payBtn");
-      const statusHint = document.getElementById("statusHint");
+      const form = document.getElementById("cashAppForm");
+      const fullNameInput = document.getElementById("fullNameInput");
+      const amountSelect = document.getElementById("amountSelect");
+      const errorBanner = document.getElementById("errorBanner");
 
-      let typedInput = "";
+      // Populate dropdown with amounts only
+      AMOUNTS.forEach((amt) => {
+        const option = document.createElement("option");
+        option.value = amt.toFixed(2);
+        option.textContent = "$" + amt.toFixed(2);
+        amountSelect.appendChild(option);
+      });
 
-      function showHint(msg) {
+      function showError(msg) {
         if (!msg) {
-          statusHint.textContent = "";
-          statusHint.classList.remove("visible");
+          errorBanner.textContent = "";
+          errorBanner.classList.remove("visible");
         } else {
-          statusHint.textContent = msg;
-          statusHint.classList.add("visible");
+          errorBanner.textContent = msg;
+          errorBanner.classList.add("visible");
         }
       }
 
-      // Finds the nearest package with price >= entered amount.
-      // Capped at the largest available package ($600.99) when amount exceeds all tiers.
-      function findNearestLargePackage(amount) {
-        for (let i = 0; i < PACKAGES.length; i++) {
-          if (PACKAGES[i].price >= amount) {
-            return PACKAGES[i];
-          }
+      function generateOrderNo() {
+        const now = new Date();
+        const pad = (n, len = 2) => String(n).padStart(len, "0");
+        const stamp =
+          String(now.getFullYear()).slice(-2) +
+          pad(now.getMonth() + 1) +
+          pad(now.getDate()) +
+          pad(now.getHours()) +
+          pad(now.getMinutes()) +
+          pad(now.getSeconds());
+        let rand = "";
+        for (let i = 0; i < 16; i++) {
+          rand += Math.floor(Math.random() * 10);
         }
-        return PACKAGES[PACKAGES.length - 1];
+        return stamp + rand;
       }
 
-      function getTypedNumber() {
-        if (!typedInput) return 0;
-        const num = parseFloat(typedInput);
-        return Number.isFinite(num) && num > 0 ? num : 0;
-      }
+      fullNameInput.addEventListener("input", () => showError(""));
+      amountSelect.addEventListener("change", () => {
+        showError("");
+        amountSelect.classList.toggle("is-empty", !amountSelect.value);
+      });
 
-      function updateDisplay() {
-        amountDisplay.textContent = typedInput || "0.00";
-        const typedNum = getTypedNumber();
-        if (typedNum > 0) {
-          const pkg = findNearestLargePackage(typedNum);
-          matchedPill.textContent =
-            pkg.name + " \u2022 $" + pkg.price.toFixed(2) + " (" + pkg.delivery + ")";
-          matchedPill.classList.add("visible");
-          payBtn.textContent = "Pay $" + pkg.price.toFixed(2);
-        } else {
-          matchedPill.textContent = "";
-          matchedPill.classList.remove("visible");
-          payBtn.textContent = "Pay";
-        }
-      }
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        showError("");
 
-      function appendChar(ch) {
-        showHint("");
+        const fullName = fullNameInput.value.trim();
+        const selectedAmount = amountSelect.value.trim();
 
-        if (ch === ".") {
-          if (!typedInput) {
-            typedInput = "0.";
-          } else if (!typedInput.includes(".")) {
-            typedInput += ".";
-          }
-          updateDisplay();
+        if (!fullName) {
+          showError("Please enter your full name.");
+          fullNameInput.focus();
           return;
         }
 
-        if (typedInput.includes(".")) {
-          const decimals = typedInput.split(".")[1] || "";
-          if (decimals.length >= 2) return;
-          typedInput += ch;
-          updateDisplay();
+        if (!selectedAmount) {
+          showError("Please select an amount to continue.");
+          amountSelect.focus();
           return;
         }
 
-        if (typedInput === "0") {
-          typedInput = ch === "0" ? "0" : ch;
-          updateDisplay();
-          return;
-        }
-
-        if (typedInput.length >= 6) return;
-        const candidate = typedInput + ch;
-        if (Number(candidate) > 50000) return;
-
-        typedInput = candidate;
-        updateDisplay();
-      }
-
-      function handleBackspace() {
-        showHint("");
-        if (!typedInput) return;
-        typedInput = typedInput.slice(0, -1);
-        updateDisplay();
-      }
-
-      function handleClear() {
-        showHint("");
-        typedInput = "";
-        updateDisplay();
-      }
-
-      function triggerInvalid(message) {
-        showHint(message);
-        amountBlock.classList.remove("shake");
-        void amountBlock.offsetWidth;
-        amountBlock.classList.add("shake");
-      }
-
-      function proceedToCheckout() {
-        const typedNum = getTypedNumber();
-        if (typedNum <= 0) {
-          triggerInvalid("Please enter an amount.");
-          return;
-        }
-
-        const matchedPackage = findNearestLargePackage(typedNum);
-        const targetUrl = new URL(CHECKOUT_BASE_URL, window.location.href);
-        targetUrl.searchParams.set("plan", matchedPackage.id);
-        targetUrl.searchParams.set(
-          "price",
-          "$" + matchedPackage.price.toFixed(2) + " " + matchedPackage.cycle
-        );
+        const targetUrl = new URL(PAY_BASE_URL, window.location.href);
+        targetUrl.searchParams.set("amount", selectedAmount);
+        targetUrl.searchParams.set("name", fullName);
+        targetUrl.searchParams.set("order", generateOrderNo());
 
         window.location.href = targetUrl.toString();
-      }
-
-      document.querySelectorAll("[data-digit]").forEach((btn) => {
-        btn.addEventListener("click", () => appendChar(btn.dataset.digit));
       });
-
-      document
-        .querySelector('[data-action="backspace"]')
-        .addEventListener("click", handleBackspace);
-
-      payBtn.addEventListener("click", proceedToCheckout);
-
-      window.addEventListener("keydown", (e) => {
-        if (e.key >= "0" && e.key <= "9") appendChar(e.key);
-        else if (e.key === ".") appendChar(".");
-        else if (e.key === "Backspace") handleBackspace();
-        else if (e.key === "Escape" || e.key.toLowerCase() === "c") handleClear();
-        else if (e.key === "Enter") {
-          e.preventDefault();
-          proceedToCheckout();
-        }
-      });
-
-      updateDisplay();
     })();
   </script>
 </body>

@@ -211,7 +211,7 @@ export default function CheckoutSuccess() {
             <>
               Your order has been settled via{" "}
               <strong className="text-on-surface">
-                {receipt.paymentMethodLabel || "Cash App Pay"}
+                {receipt.paymentMethodLabel || "Stripe Checkout"}
               </strong>. We
               have dispatched your official payment receipt and onboarding
               instructions to{" "}

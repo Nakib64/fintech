@@ -381,8 +381,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "video-100",
     name: "Video Editing - Professional",
-    price: "$100.99",
-    numericPrice: 100.99,
+    price: "$99.99",
+    numericPrice: 99.99,
     cycle: "/project",
     delivery: "3-5 Days",
     revisions: "2 Rounds",
@@ -402,8 +402,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "content-120",
     name: "Content Writing - Authority Guide / E-book",
-    price: "$120.99",
-    numericPrice: 120.99,
+    price: "$119.99",
+    numericPrice: 119.99,
     cycle: "/project",
     delivery: "4-5 Days",
     revisions: "Unlimited",
@@ -422,8 +422,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "video-150",
     name: "Video Editing - Advanced",
-    price: "$150.99",
-    numericPrice: 150.99,
+    price: "$149.99",
+    numericPrice: 149.99,
     cycle: "/project",
     delivery: "4-6 Days",
     revisions: "3 Rounds",
@@ -442,8 +442,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "video-200",
     name: "Video Editing - Premium Studio",
-    price: "$200.99",
-    numericPrice: 200.99,
+    price: "$199.99",
+    numericPrice: 199.99,
     cycle: "/project",
     delivery: "5-7 Days",
     revisions: "Unlimited",
@@ -462,8 +462,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "social-300",
     name: "Social Media - Starter Growth",
-    price: "$300.99",
-    numericPrice: 300.99,
+    price: "$299.99",
+    numericPrice: 299.99,
     cycle: "/mo",
     delivery: "Monthly",
     revisions: "Active",
@@ -482,8 +482,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "social-400",
     name: "Social Media - Growth Retainer",
-    price: "$400.99",
-    numericPrice: 400.99,
+    price: "$399.99",
+    numericPrice: 399.99,
     cycle: "/mo",
     delivery: "Monthly",
     revisions: "Active",
@@ -503,8 +503,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "social-500",
     name: "Social Media - Pro Acceleration",
-    price: "$500.99",
-    numericPrice: 500.99,
+    price: "$499.99",
+    numericPrice: 499.99,
     cycle: "/mo",
     delivery: "Monthly",
     revisions: "Active",
@@ -523,8 +523,8 @@ export const ALL_PLANS: Plan[] = [
   {
     id: "social-600",
     name: "Social Media - 360 Omnichannel",
-    price: "$600.99",
-    numericPrice: 600.99,
+    price: "$599.99",
+    numericPrice: 599.99,
     cycle: "/mo",
     delivery: "Monthly",
     revisions: "VIP 24/7",
@@ -603,7 +603,9 @@ export function getPlanByNameOrId(
       if (exactPricePlan) return exactPricePlan;
 
       const legacyIntMatch = ALL_PLANS.find(
-        (p) => Math.trunc(p.numericPrice) === parsedPrice
+        (p) =>
+          Math.trunc(p.numericPrice) === parsedPrice ||
+          Math.round(p.numericPrice) === parsedPrice
       );
       if (legacyIntMatch) return legacyIntMatch;
 

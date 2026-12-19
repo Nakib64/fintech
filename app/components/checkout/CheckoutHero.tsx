@@ -13,7 +13,7 @@ export default function CheckoutHero() {
         <RevealOnScroll variant="up">
           <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md shadow-sm mb-4 sm:mb-6 border border-white/10">
             <span className="text-[11px] sm:text-[12px] uppercase font-bold text-secondary-fixed-dim tracking-wider">
-              Instant Cash App &amp; Wire Settlement
+              Secure Stripe Rails
             </span>
           </div>
         </RevealOnScroll>
@@ -28,8 +28,8 @@ export default function CheckoutHero() {
         {/* Subtitle */}
         <RevealOnScroll variant="up" delay={160}>
           <p className="text-[14px] sm:text-[16px] text-secondary-fixed-dim/90 max-w-xl mt-3 sm:mt-4 font-normal leading-relaxed">
-            Review your selected creative service package and pay instantly with
-            Cash App mobile app, live QR scan, or corporate bank wire.
+            Review your selected creative service package and proceed with
+            encrypted 3D Secure card or corporate bank wire settlement.
           </p>
         </RevealOnScroll>
 
