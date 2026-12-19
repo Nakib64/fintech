@@ -48,7 +48,7 @@ export default function ServicesPricing() {
 
             {/* Tab Navigation Pill Bar */}
             <RevealOnScroll variant="scale" delay={240}>
-              <div className="inline-flex flex-wrap justify-center items-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full bg-[#110427]/80 backdrop-blur-xl border border-white/10 shadow-inner">
+              <div className="inline-flex flex-wrap justify-center items-center gap-1.5 p-1.5 rounded-2xl max-w-4xl bg-[#110427]/80 backdrop-blur-xl border border-white/10 shadow-inner">
                 {SERVICE_TABS.map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (

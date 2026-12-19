@@ -5,6 +5,18 @@ import RevealOnScroll from "../RevealOnScroll";
 
 const SERVICES = [
   {
+    id: "brand",
+    title: "Brand & Design",
+  },
+  {
+    id: "marketing",
+    title: "Marketing & Social",
+  },
+  {
+    id: "growth",
+    title: "Growth, Web & SEO",
+  },
+  {
     id: "video",
     title: "Video Editing & VFX",
   },
@@ -15,6 +27,14 @@ const SERVICES = [
   {
     id: "social",
     title: "Social Media Management",
+  },
+  {
+    id: "branding",
+    title: "Branding & Design",
+  },
+  {
+    id: "strategy",
+    title: "Strategy, Audits & SEO",
   },
   {
     id: "custom",

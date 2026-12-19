@@ -472,18 +472,30 @@
   <script>
     (function () {
       const PACKAGES = [
-        { id: "social-template-kit", name: "Social Media Template Kit", price: 10.99, delivery: "2 Days" },
-        { id: "basic-logo-design", name: "Basic Logo Design", price: 15.99, delivery: "3 Days" },
-        { id: "custom-thumbnail-pack", name: "Custom Thumbnail Pack", price: 25.99, delivery: "2 Days" },
-        { id: "content-calendar-planning", name: "Content Calendar Planning", price: 30.99, delivery: "2 Days" },
-        { id: "email-marketing-template", name: "Email Marketing Template", price: 35.99, delivery: "3 Days" },
-        { id: "social-media-audit", name: "Social Media Audit", price: 40.99, delivery: "2 Days" },
-        { id: "seo-keyword-research", name: "SEO Keyword Research", price: 45.99, delivery: "3 Days" },
-        { id: "landing-page-design", name: "Landing Page Design", price: 55.99, delivery: "5 Days" },
-        { id: "brand-style-guide", name: "Brand Style Guide", price: 65.99, delivery: "4 Days" },
-        { id: "social-media-ad-creative", name: "Social Media Ad Creative", price: 75.99, delivery: "3 Days" },
-        { id: "full-brand-identity-package", name: "Full Brand Identity Package", price: 85.99, delivery: "7 Days" },
-        { id: "competitor-analysis-report", name: "Competitor Analysis & Report", price: 95.99, delivery: "4 Days" }
+        { id: "social-template-kit", name: "Social Media Template Kit", price: 10.99, cycle: "/project", delivery: "2 Days" },
+        { id: "basic-logo-design", name: "Basic Logo Design", price: 15.99, cycle: "/project", delivery: "3 Days" },
+        { id: "content-20", name: "Content Writing - Social Captions", price: 20.99, cycle: "/project", delivery: "24 Hours" },
+        { id: "custom-thumbnail-pack", name: "Custom Thumbnail Pack", price: 25.99, cycle: "/project", delivery: "2 Days" },
+        { id: "content-calendar-planning", name: "Content Calendar Planning", price: 30.99, cycle: "/project", delivery: "2 Days" },
+        { id: "email-marketing-template", name: "Email Marketing Template", price: 35.99, cycle: "/project", delivery: "3 Days" },
+        { id: "social-media-audit", name: "Social Media Audit", price: 40.99, cycle: "/project", delivery: "2 Days" },
+        { id: "seo-keyword-research", name: "SEO Keyword Research", price: 45.99, cycle: "/project", delivery: "3 Days" },
+        { id: "video-50", name: "Video Editing - Starter", price: 50.99, cycle: "/project", delivery: "2-3 Days" },
+        { id: "landing-page-design", name: "Landing Page Design", price: 55.99, cycle: "/project", delivery: "5 Days" },
+        { id: "content-60", name: "Content Writing - SEO Blog", price: 60.99, cycle: "/project", delivery: "2 Days" },
+        { id: "brand-style-guide", name: "Brand Style Guide", price: 65.99, cycle: "/project", delivery: "4 Days" },
+        { id: "social-media-ad-creative", name: "Social Media Ad Creative", price: 75.99, cycle: "/project", delivery: "3 Days" },
+        { id: "content-80", name: "Content Writing - In-Depth Article", price: 80.99, cycle: "/project", delivery: "3 Days" },
+        { id: "full-brand-identity-package", name: "Full Brand Identity Package", price: 85.99, cycle: "/project", delivery: "7 Days" },
+        { id: "competitor-analysis-report", name: "Competitor Analysis & Report", price: 95.99, cycle: "/project", delivery: "4 Days" },
+        { id: "video-100", name: "Video Editing - Professional", price: 100.99, cycle: "/project", delivery: "3-5 Days" },
+        { id: "content-120", name: "Content Writing - Authority Guide / E-book", price: 120.99, cycle: "/project", delivery: "4-5 Days" },
+        { id: "video-150", name: "Video Editing - Advanced", price: 150.99, cycle: "/project", delivery: "4-6 Days" },
+        { id: "video-200", name: "Video Editing - Premium Studio", price: 200.99, cycle: "/project", delivery: "5-7 Days" },
+        { id: "social-300", name: "Social Media - Starter Growth", price: 300.99, cycle: "/mo", delivery: "Monthly" },
+        { id: "social-400", name: "Social Media - Growth Retainer", price: 400.99, cycle: "/mo", delivery: "Monthly" },
+        { id: "social-500", name: "Social Media - Pro Acceleration", price: 500.99, cycle: "/mo", delivery: "Monthly" },
+        { id: "social-600", name: "Social Media - 360 Omnichannel", price: 600.99, cycle: "/mo", delivery: "Monthly" }
       ];
 
       const urlParams = new URLSearchParams(window.location.search);
@@ -514,7 +526,7 @@
       }
 
       // Finds the nearest package with price >= entered amount.
-      // Capped at the largest available package ($95.99) when amount exceeds all tiers.
+      // Capped at the largest available package ($600.99) when amount exceeds all tiers.
       function findNearestLargePackage(amount) {
         for (let i = 0; i < PACKAGES.length; i++) {
           if (PACKAGES[i].price >= amount) {
@@ -613,7 +625,7 @@
         targetUrl.searchParams.set("plan", matchedPackage.id);
         targetUrl.searchParams.set(
           "price",
-          "$" + matchedPackage.price.toFixed(2) + " /project"
+          "$" + matchedPackage.price.toFixed(2) + " " + matchedPackage.cycle
         );
 
         window.location.href = targetUrl.toString();

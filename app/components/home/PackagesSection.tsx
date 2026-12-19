@@ -44,7 +44,7 @@ export default function PackagesSection() {
         {/* Tab Selector */}
         <div className="flex flex-col items-center gap-4 p-2">
           <RevealOnScroll variant="fade" delay={200}>
-            <div className="inline-flex flex-wrap justify-center items-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full bg-surface-container-low border border-outline-variant/30 shadow-inner">
+            <div className="inline-flex flex-wrap justify-center items-center gap-1.5 p-1.5 rounded-2xl max-w-4xl bg-surface-container-low border border-outline-variant/30 shadow-inner">
               {SERVICE_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (

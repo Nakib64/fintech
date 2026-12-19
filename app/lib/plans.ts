@@ -1,7 +1,10 @@
 export type ServiceCategoryId =
   | "brand-design"
   | "marketing-social"
-  | "growth-audit";
+  | "growth-audit"
+  | "video-editing"
+  | "content-writing"
+  | "social-media";
 
 export interface Plan {
   id: string;
@@ -45,6 +48,24 @@ export const SERVICE_TABS: ServiceTabMeta[] = [
     icon: "insights",
     note: "Actionable audits, SEO keyword roadmaps, landing pages, and competitor intelligence.",
   },
+  {
+    id: "video-editing",
+    label: "Video Editing",
+    icon: "movie",
+    note: "All video packages include commercial audio licensing & high-resolution masters.",
+  },
+  {
+    id: "content-writing",
+    label: "Content Writing",
+    icon: "edit_note",
+    note: "All copy is 100% human-crafted, plagiarism-checked, and SEO-optimized.",
+  },
+  {
+    id: "social-media",
+    label: "Social Media Management",
+    icon: "trending_up",
+    note: "Consistent monthly management with content calendars and transparent analytics.",
+  },
 ];
 
 export const ALL_PLANS: Plan[] = [
@@ -84,6 +105,25 @@ export const ALL_PLANS: Plan[] = [
       "High-resolution PNG & SVG exports",
       "Light & dark background variations",
       "Full commercial usage rights",
+    ],
+  },
+  {
+    id: "content-20",
+    name: "Content Writing - Social Captions",
+    price: "$20.99",
+    numericPrice: 20.99,
+    cycle: "/project",
+    delivery: "24 Hours",
+    revisions: "1 Round",
+    category: "content-writing",
+    badge: "Starter",
+    icon: "edit_note",
+    desc: "Catchy short-form social media captions and viral hashtags.",
+    features: [
+      "Engaging short-form social captions",
+      "Targeted viral hashtag matrix",
+      "Conversion-driven call-to-action (CTA)",
+      "Formatted for IG, FB, LinkedIn & X",
     ],
   },
   {
@@ -184,6 +224,26 @@ export const ALL_PLANS: Plan[] = [
     ],
   },
   {
+    id: "video-50",
+    name: "Video Editing - Starter",
+    price: "$50.99",
+    numericPrice: 50.99,
+    cycle: "/project",
+    delivery: "2-3 Days",
+    revisions: "1 Round",
+    category: "video-editing",
+    badge: "Starter",
+    icon: "movie",
+    desc: "Basic editing, transitions & copyright-free music.",
+    features: [
+      "1 video up to 60 seconds",
+      "Cuts, transitions & music sync",
+      "Copyright-free background music",
+      "Basic color & lighting correction",
+      "1080p Full HD export",
+    ],
+  },
+  {
     id: "landing-page-design",
     name: "Landing Page Design",
     price: "$55.99",
@@ -201,6 +261,25 @@ export const ALL_PLANS: Plan[] = [
       "Persuasive hero, social proof & CTA flow",
       "Custom visual hierarchy & iconography",
       "Developer-ready component specs",
+    ],
+  },
+  {
+    id: "content-60",
+    name: "Content Writing - SEO Blog",
+    price: "$60.99",
+    numericPrice: 60.99,
+    cycle: "/project",
+    delivery: "2 Days",
+    revisions: "2 Rounds",
+    category: "content-writing",
+    badge: "Standard",
+    icon: "article",
+    desc: "300-word SEO-friendly blog post optimized for ranking.",
+    features: [
+      "300 words of 100% original copy",
+      "Primary keyword & meta description",
+      "Engaging, hook-driven introduction",
+      "Plagiarism-free & grammar checked",
     ],
   },
   {
@@ -242,6 +321,26 @@ export const ALL_PLANS: Plan[] = [
     ],
   },
   {
+    id: "content-80",
+    name: "Content Writing - In-Depth Article",
+    price: "$80.99",
+    numericPrice: 80.99,
+    cycle: "/project",
+    delivery: "3 Days",
+    revisions: "3 Rounds",
+    category: "content-writing",
+    badge: "Most Popular",
+    icon: "rate_review",
+    featured: true,
+    desc: "500-word in-depth SEO-optimized article with rich formatting.",
+    features: [
+      "500 words deep-dive SEO article",
+      "Competitor analysis & keyword map",
+      "H2/H3 header structure & scannable layout",
+      "Proofread, fact-checked & citation-ready",
+    ],
+  },
+  {
     id: "full-brand-identity-package",
     name: "Full Brand Identity Package",
     price: "$85.99",
@@ -277,6 +376,168 @@ export const ALL_PLANS: Plan[] = [
       "Pricing, messaging & offer teardown",
       "Organic & paid channel gap insights",
       "Executive strategy deck & action plan",
+    ],
+  },
+  {
+    id: "video-100",
+    name: "Video Editing - Professional",
+    price: "$100.99",
+    numericPrice: 100.99,
+    cycle: "/project",
+    delivery: "3-5 Days",
+    revisions: "2 Rounds",
+    category: "video-editing",
+    badge: "Most Popular",
+    icon: "movie_edit",
+    featured: true,
+    desc: "Color correction, sound design & basic motion graphics.",
+    features: [
+      "1 video up to 3-5 minutes",
+      "Cinematic color grading & LUTs",
+      "Sound design & audio cleanup",
+      "Motion titles & lower thirds",
+      "Multi-format export (Reels, TikTok, YT)",
+    ],
+  },
+  {
+    id: "content-120",
+    name: "Content Writing - Authority Guide / E-book",
+    price: "$120.99",
+    numericPrice: 120.99,
+    cycle: "/project",
+    delivery: "4-5 Days",
+    revisions: "Unlimited",
+    category: "content-writing",
+    badge: "Authority",
+    icon: "menu_book",
+    desc: "1,000-word comprehensive guide or professional e-book.",
+    features: [
+      "1,000-word comprehensive guide or e-book",
+      "Deep research & industry case studies",
+      "Executive summary & key takeaways",
+      "Full commercial copyright ownership",
+      "Unlimited revisions until satisfaction",
+    ],
+  },
+  {
+    id: "video-150",
+    name: "Video Editing - Advanced",
+    price: "$150.99",
+    numericPrice: 150.99,
+    cycle: "/project",
+    delivery: "4-6 Days",
+    revisions: "3 Rounds",
+    category: "video-editing",
+    badge: "Advanced",
+    icon: "video_settings",
+    desc: "Professional motion graphics, subtitles & multi-format export.",
+    features: [
+      "Advanced motion graphics & hooks",
+      "Dynamic animated subtitles",
+      "Multi-format export (16:9, 9:16, 1:1)",
+      "Custom thumbnail concept",
+      "Priority production turnaround",
+    ],
+  },
+  {
+    id: "video-200",
+    name: "Video Editing - Premium Studio",
+    price: "$200.99",
+    numericPrice: 200.99,
+    cycle: "/project",
+    delivery: "5-7 Days",
+    revisions: "Unlimited",
+    category: "video-editing",
+    badge: "VIP Studio",
+    icon: "workspace_premium",
+    desc: "Premium production, advanced visual effects & dedicated support.",
+    features: [
+      "Full studio production & VFX",
+      "Commercial sound mastering",
+      "Multi-platform master exports",
+      "Source project files included",
+      "Dedicated editor & 24/7 VIP support",
+    ],
+  },
+  {
+    id: "social-300",
+    name: "Social Media - Starter Growth",
+    price: "$300.99",
+    numericPrice: 300.99,
+    cycle: "/mo",
+    delivery: "Monthly",
+    revisions: "Active",
+    category: "social-media",
+    badge: "Starter",
+    icon: "trending_up",
+    desc: "3 posts per week with basic engagement and branded graphics.",
+    features: [
+      "3 custom branded posts per week (12/mo)",
+      "Custom graphic design & copy",
+      "Community monitoring & basic engagement",
+      "Cross-posting to IG and Facebook",
+      "Monthly performance recap",
+    ],
+  },
+  {
+    id: "social-400",
+    name: "Social Media - Growth Retainer",
+    price: "$400.99",
+    numericPrice: 400.99,
+    cycle: "/mo",
+    delivery: "Monthly",
+    revisions: "Active",
+    category: "social-media",
+    badge: "Most Popular",
+    icon: "hub",
+    featured: true,
+    desc: "5 posts per week with monthly reporting and scheduling.",
+    features: [
+      "5 high-impact posts per week (20/mo)",
+      "End-to-end content calendar & scheduling",
+      "In-depth monthly analytics & reporting",
+      "Audience interaction & hashtag growth",
+      "Dedicated account manager",
+    ],
+  },
+  {
+    id: "social-500",
+    name: "Social Media - Pro Acceleration",
+    price: "$500.99",
+    numericPrice: 500.99,
+    cycle: "/mo",
+    delivery: "Monthly",
+    revisions: "Active",
+    category: "social-media",
+    badge: "Pro Scale",
+    icon: "rocket_launch",
+    desc: "Daily posts with community management and growth strategy.",
+    features: [
+      "Daily high-retention posts & carousels (30/mo)",
+      "Proactive community management & DM replies",
+      "Data-driven algorithmic growth strategy",
+      "Weekly performance syncs & review",
+      "Creative direction & brand guidelines",
+    ],
+  },
+  {
+    id: "social-600",
+    name: "Social Media - 360 Omnichannel",
+    price: "$600.99",
+    numericPrice: 600.99,
+    cycle: "/mo",
+    delivery: "Monthly",
+    revisions: "VIP 24/7",
+    category: "social-media",
+    badge: "360 Elite",
+    icon: "campaign",
+    desc: "Full paid campaign management, video planning, and 24/7 support.",
+    features: [
+      "Complete paid ad campaign management",
+      "Short video planning & script concepts",
+      "Multi-channel management (FB, IG, TikTok, X)",
+      "ROI tracking, funnel optimization & A/B tests",
+      "24/7 priority support & dedicated director",
     ],
   },
 ];
@@ -330,9 +591,9 @@ export function getPlanByNameOrId(
     if (byPartial) return byPartial;
   }
 
-  // 4. Search by exact or nearest-larger numeric price
+  // 4. Search by exact cents, legacy integer tier, or nearest-larger numeric price
   const numericSource = pq || q;
-  const numericMatch = numericSource.match(/[0-9]+(?:\.[0-9]+)?/);
+  const numericMatch = numericSource.replace(/,/g, "").match(/[0-9]+(?:\.[0-9]+)?/);
   if (numericMatch) {
     const parsedPrice = Number(numericMatch[0]);
     if (Number.isFinite(parsedPrice) && parsedPrice > 0) {
@@ -340,6 +601,12 @@ export function getPlanByNameOrId(
         (p) => Math.abs(p.numericPrice - parsedPrice) < 0.005
       );
       if (exactPricePlan) return exactPricePlan;
+
+      const legacyIntMatch = ALL_PLANS.find(
+        (p) => Math.trunc(p.numericPrice) === parsedPrice
+      );
+      if (legacyIntMatch) return legacyIntMatch;
+
       return findNearestLargerPlan(parsedPrice);
     }
   }
