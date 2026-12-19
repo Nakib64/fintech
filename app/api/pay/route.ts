@@ -1,4 +1,4 @@
-import { NextResponse, connection } from "next/server";
+import { NextResponse, connection, after } from "next/server";
 import crypto from "crypto";
 import type Stripe from "stripe";
 import { getPlanByNameOrId, Plan } from "../../lib/plans";
@@ -254,64 +254,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Before generating a fresh QR/intent, inspect any prior unpaid PaymentIntent
-    // so an in-flight or newly completed scan is never cancelled accidentally.
-    if (
-      typeof previousPaymentIntentId === "string" &&
-      previousPaymentIntentId.startsWith("pi_")
-    ) {
-      try {
-        const prev = await stripe.paymentIntents.retrieve(previousPaymentIntentId);
-        if (prev.status === "succeeded" || prev.status === "processing") {
-          return NextResponse.json({
-            success: true,
-            alreadySettled: true,
-            paymentIntentId: prev.id,
-            status: prev.status,
-            amountCents: prev.amount,
-            orderNo: prev.metadata?.orderNo || cleanOrderNo,
-            publishableKey,
-          });
-        }
-        if (
-          prev.status === "requires_action" ||
-          prev.status === "requires_payment_method" ||
-          prev.status === "requires_confirmation"
-        ) {
-          await stripe.paymentIntents.cancel(prev.id);
-        }
-      } catch (prevErr) {
-        console.warn("[Stripe CashApp] Previous intent cleanup skipped:", prevErr);
-      }
-    }
-
-    // Resolve or create a Stripe Customer when "Remember Cash App account" is enabled
-    let resolvedCustomerId: string | undefined;
-    if (rememberAccount) {
-      if (typeof customerId === "string" && customerId.startsWith("cus_")) {
-        try {
-          const existingCust = await stripe.customers.retrieve(customerId);
-          if (!existingCust.deleted) {
-            resolvedCustomerId = existingCust.id;
-          }
-        } catch {
-          // Existing customer ID may belong to another Stripe mode (test vs live); create fresh below
-        }
-      }
-
-      if (!resolvedCustomerId) {
-        const customer = await stripe.customers.create({
-          name: cleanName || "Express Checkout Client",
-          ...(cleanEmail ? { email: cleanEmail } : {}),
-          metadata: {
-            source: matchedPlan ? "checkout-cashapp" : "express-pay",
-            orderNo: cleanOrderNo,
-          },
-        });
-        resolvedCustomerId = customer.id;
-      }
-    }
-
     const intentMetadata: Record<string, string> = matchedPlan
       ? {
           source: "checkout-cashapp",
@@ -344,32 +286,122 @@ export async function POST(request: Request) {
       metadata: intentMetadata,
     };
 
-    let intent: Stripe.PaymentIntent | undefined;
-    let finalCustomerId = resolvedCustomerId || null;
+    const prevIntentPromise: Promise<Stripe.PaymentIntent | null> =
+      typeof previousPaymentIntentId === "string" &&
+      previousPaymentIntentId.startsWith("pi_")
+        ? stripe.paymentIntents
+            .retrieve(previousPaymentIntentId)
+            .catch((prevErr) => {
+              console.warn("[Stripe CashApp] Previous intent inspect skipped:", prevErr);
+              return null;
+            })
+        : Promise.resolve(null);
 
-    if (resolvedCustomerId) {
-      try {
-        const candidate = await stripe.paymentIntents.create({
-          ...baseParams,
-          customer: resolvedCustomerId,
-          setup_future_usage: "on_session",
-        });
-        if (candidate.payment_method_types.includes("cashapp")) {
-          intent = candidate;
-        } else {
-          await stripe.paymentIntents.cancel(candidate.id).catch(() => {});
+    const createFreshIntent = async (): Promise<{
+      intent: Stripe.PaymentIntent;
+      finalCustomerId: string | null;
+    }> => {
+      let resolvedCustomerId: string | undefined;
+      if (rememberAccount) {
+        if (typeof customerId === "string" && customerId.startsWith("cus_")) {
+          try {
+            const existingCust = await stripe.customers.retrieve(customerId);
+            if (!existingCust.deleted) {
+              resolvedCustomerId = existingCust.id;
+            }
+          } catch {
+            // Existing customer ID may belong to another Stripe mode (test vs live); create fresh below
+          }
+        }
+
+        if (!resolvedCustomerId) {
+          const customer = await stripe.customers.create({
+            name: cleanName || "Express Checkout Client",
+            ...(cleanEmail ? { email: cleanEmail } : {}),
+            metadata: {
+              source: matchedPlan ? "checkout-cashapp" : "express-pay",
+              orderNo: cleanOrderNo,
+            },
+          });
+          resolvedCustomerId = customer.id;
+        }
+      }
+
+      let intent: Stripe.PaymentIntent | undefined;
+      let finalCustomerId = resolvedCustomerId || null;
+
+      if (resolvedCustomerId) {
+        try {
+          const candidate = await stripe.paymentIntents.create({
+            ...baseParams,
+            customer: resolvedCustomerId,
+            setup_future_usage: "on_session",
+          });
+          if (candidate.payment_method_types.includes("cashapp")) {
+            intent = candidate;
+          } else {
+            after(async () => {
+              await stripe.paymentIntents.cancel(candidate.id).catch(() => {});
+            });
+            finalCustomerId = null;
+          }
+        } catch (onSessionErr) {
+          // Live accounts without saved-mandate permission may reject setup_future_usage; fall back to one-time Cash App Pay
+          console.warn("[CashApp /api/pay] Retrying without setup_future_usage:", onSessionErr);
           finalCustomerId = null;
         }
-      } catch (onSessionErr) {
-        // Live accounts without saved-mandate permission may reject setup_future_usage; fall back to one-time Cash App Pay
-        console.warn("[CashApp /api/pay] Retrying without setup_future_usage:", onSessionErr);
-        finalCustomerId = null;
       }
+
+      if (!intent) {
+        intent = await stripe.paymentIntents.create(baseParams);
+      }
+
+      return { intent, finalCustomerId };
+    };
+
+    const [prevResult, newResult] = await Promise.allSettled([
+      prevIntentPromise,
+      createFreshIntent(),
+    ]);
+
+    const prev = prevResult.status === "fulfilled" ? prevResult.value : null;
+    if (prev && (prev.status === "succeeded" || prev.status === "processing")) {
+      if (newResult.status === "fulfilled") {
+        const redundantIntentId = newResult.value.intent.id;
+        after(async () => {
+          await stripe.paymentIntents.cancel(redundantIntentId).catch(() => {});
+        });
+      }
+      return NextResponse.json({
+        success: true,
+        alreadySettled: true,
+        paymentIntentId: prev.id,
+        status: prev.status,
+        amountCents: prev.amount,
+        orderNo: prev.metadata?.orderNo || cleanOrderNo,
+        publishableKey,
+      });
     }
 
-    if (!intent) {
-      intent = await stripe.paymentIntents.create(baseParams);
+    if (
+      prev &&
+      (prev.status === "requires_action" ||
+        prev.status === "requires_payment_method" ||
+        prev.status === "requires_confirmation")
+    ) {
+      const obsoletePrevId = prev.id;
+      after(async () => {
+        await stripe.paymentIntents.cancel(obsoletePrevId).catch((err) => {
+          console.warn("[Stripe CashApp] Async cancel failed:", err);
+        });
+      });
     }
+
+    if (newResult.status === "rejected") {
+      throw newResult.reason;
+    }
+
+    const { intent, finalCustomerId } = newResult.value;
 
     if (!intent.payment_method_types.includes("cashapp")) {
       return NextResponse.json(

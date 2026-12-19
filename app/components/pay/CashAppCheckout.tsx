@@ -8,18 +8,22 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { preconnect } from "react-dom";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   CashappQrSession,
   createAndConfirmCashappSession,
+  getStripeJsClient,
   toCustomerErrorMessage,
 } from "../../lib/cashappClient";
 import { CashAppMark } from "../checkout/CashAppPaymentPanel";
+import PayLoadingScreen from "./PayLoadingScreen";
 
 const QR_REFRESH_SECONDS = 10;
-
+const QR_PROXY_STORAGE_KEY = "cashapp_qr_via_proxy";
 const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
+const MOBILE_UA_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
 
 function subscribeViewport(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -30,7 +34,29 @@ function subscribeViewport(callback: () => void) {
 
 function getMobileSnapshot() {
   if (typeof window === "undefined") return false;
-  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+  return (
+    window.matchMedia(MOBILE_MEDIA_QUERY).matches ||
+    MOBILE_UA_REGEX.test(window.navigator.userAgent || "")
+  );
+}
+
+function preloadQrImage(src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 3000);
+    img.onload = () => finish(true);
+    img.onerror = () => finish(false);
+    img.src = src;
+  });
 }
 
 function getServerSnapshot() {
@@ -58,7 +84,13 @@ function generateFallbackOrderNo() {
   return "26121122115208047020899130508892";
 }
 
-export default function CashAppCheckout() {
+export interface CashAppCheckoutProps {
+  initialPublishableKey?: string | null;
+}
+
+export default function CashAppCheckout({
+  initialPublishableKey = null,
+}: CashAppCheckoutProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawAmount = searchParams.get("amount");
@@ -98,11 +130,15 @@ export default function CashAppCheckout() {
   }, [rawOrder]);
 
   const [publishableKey, setPublishableKey] = useState<string | null>(
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null
+    initialPublishableKey?.trim() ||
+      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ||
+      null
   );
-  const rememberAccount = true;
+  // Express guest checkout skips customer creation / on_session mandate calls for faster QR generation
+  const rememberAccount = false;
   const [isButtonBusy, setIsButtonBusy] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string>("");
+  const [fallbackMobileUrl, setFallbackMobileUrl] = useState<string | null>(null);
 
   // Desktop QR + countdown state
   const [qrSession, setQrSession] = useState<CashappQrSession | null>(null);
@@ -120,6 +156,7 @@ export default function CashAppCheckout() {
   const [verifyingReturn, setVerifyingReturn] = useState(false);
 
   const activePiRef = useRef<string | null>(null);
+  const hasQrRef = useRef(false);
   const isFetchingQrRef = useRef(false);
   const mobileRedirectedRef = useRef(false);
   const qrBlockedByErrorRef = useRef(false);
@@ -133,14 +170,25 @@ export default function CashAppCheckout() {
     };
   }, []);
 
-  // Fetch public Cash App Pay gateway key on mount
+  // Warm connections to Stripe.js and QR CDNs immediately, and fetch key only if absent
   useEffect(() => {
+    preconnect("https://js.stripe.com", { crossOrigin: "anonymous" });
+    preconnect("https://api.stripe.com", { crossOrigin: "anonymous" });
+    preconnect("https://api.cash.app", { crossOrigin: "anonymous" });
+    preconnect("https://qr.stripe.com", { crossOrigin: "anonymous" });
+
+    if (publishableKey) {
+      void getStripeJsClient(publishableKey);
+      return;
+    }
+
     let active = true;
     fetch("/api/pay")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.publishableKey) {
           setPublishableKey(data.publishableKey);
+          void getStripeJsClient(data.publishableKey);
         }
       })
       .catch(() => {
@@ -149,7 +197,7 @@ export default function CashAppCheckout() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [publishableKey]);
 
   const getBuildReturnUrl = useCallback(() => {
     if (typeof window === "undefined") return "https://www.ashivox.net/pay";
@@ -286,7 +334,36 @@ export default function CashAppCheckout() {
       }
 
       activePiRef.current = outcome.session.paymentIntentId;
-      setQrSrcMode("direct");
+
+      const preferProxy =
+        typeof window !== "undefined" &&
+        window.sessionStorage.getItem(QR_PROXY_STORAGE_KEY) === "1";
+
+      let nextMode: "direct" | "proxy" = preferProxy ? "proxy" : "direct";
+
+      // On subsequent 10s refreshes, decode the replacement QR image before swapping to prevent flicker
+      if (hasQrRef.current && outcome.session.qrImageUrl) {
+        const directUrl = outcome.session.qrImageUrl;
+        const proxyUrl = `/api/pay/qr?src=${encodeURIComponent(directUrl)}`;
+        if (nextMode === "direct") {
+          const directLoaded = await preloadQrImage(directUrl);
+          if (!directLoaded) {
+            const proxyLoaded = await preloadQrImage(proxyUrl);
+            if (proxyLoaded) {
+              nextMode = "proxy";
+              if (typeof window !== "undefined") {
+                window.sessionStorage.setItem(QR_PROXY_STORAGE_KEY, "1");
+              }
+            }
+          }
+        } else {
+          await preloadQrImage(proxyUrl);
+        }
+        if (!mountedRef.current) return;
+      }
+
+      hasQrRef.current = true;
+      setQrSrcMode(nextMode);
       setQrImageError(false);
       setQrSession(outcome.session);
       remainingRef.current = QR_REFRESH_SECONDS;
@@ -424,7 +501,13 @@ export default function CashAppCheckout() {
 
         activePiRef.current = outcome.session.paymentIntentId;
         if (outcome.session.mobileAuthUrl) {
-          window.location.href = outcome.session.mobileAuthUrl;
+          const authUrl = outcome.session.mobileAuthUrl;
+          setTimeout(() => {
+            if (mountedRef.current) {
+              setFallbackMobileUrl(authUrl);
+            }
+          }, 3500);
+          window.location.href = authUrl;
           return;
         }
 
@@ -549,6 +632,47 @@ export default function CashAppCheckout() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  // ── Full-screen Loader during SSR / Device Detection / Mobile App Launch ──
+  // Guarantees mobile phones never see a flash of the desktop checkout page.
+  if (
+    !paymentSuccess &&
+    !errorBanner &&
+    (!isClientHydrated || isMobile || verifyingReturn)
+  ) {
+    const loaderTitle = verifyingReturn
+      ? "Confirming Payment..."
+      : isClientHydrated && isMobile
+      ? "Opening Cash App..."
+      : "Connecting to Cash App...";
+
+    const loaderSubtitle = verifyingReturn
+      ? "Verifying your Cash App Pay authorization."
+      : isClientHydrated && isMobile
+      ? `Redirecting directly to Cash App to approve USD ${formattedAmount}.`
+      : "Detecting your device and securing your payment session.";
+
+    return (
+      <PayLoadingScreen
+        amount={formattedAmount}
+        title={loaderTitle}
+        subtitle={loaderSubtitle}
+        actionSlot={
+          fallbackMobileUrl && isMobile && !verifyingReturn ? (
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = fallbackMobileUrl;
+              }}
+              className="w-full h-11 rounded-xl bg-[#00d632] hover:bg-[#00c42d] active:scale-[0.99] text-[#052e16] font-bold text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_6px_20px_rgba(0,214,50,0.3)]"
+            >
+              <span>Open Cash App</span>
+            </button>
+          ) : null
+        }
+      />
     );
   }
 
@@ -684,6 +808,9 @@ export default function CashAppCheckout() {
                             unoptimized
                             onError={() => {
                               if (qrSrcMode === "direct") {
+                                if (typeof window !== "undefined") {
+                                  window.sessionStorage.setItem(QR_PROXY_STORAGE_KEY, "1");
+                                }
                                 setQrSrcMode("proxy");
                               } else {
                                 setQrImageError(true);
@@ -707,6 +834,10 @@ export default function CashAppCheckout() {
                           type="button"
                           onClick={() => {
                             qrBlockedByErrorRef.current = false;
+                            hasQrRef.current = false;
+                            if (typeof window !== "undefined") {
+                              window.sessionStorage.removeItem(QR_PROXY_STORAGE_KEY);
+                            }
                             setQrSrcMode("direct");
                             setQrImageError(false);
                             setErrorBanner("");

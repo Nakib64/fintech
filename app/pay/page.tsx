@@ -1,29 +1,57 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import CashAppCheckout from "../components/pay/CashAppCheckout";
+import PayLoadingScreen from "../components/pay/PayLoadingScreen";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.ashivox.net"),
   title: {
-    absolute: "Cash App Pay | Secure Checkout",
+    absolute: "Cash App Pay",
   },
-  description: "Secure Cash App Pay instant checkout.",
+  description: "Secure payment checkout via Cash App Pay.",
+  icons: {
+    icon: [{ url: "/cashapp-icon.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/cashapp-icon.png", sizes: "192x192", type: "image/png" }],
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Cash App Pay",
+    title: "Cash App Pay",
+    description: "Secure payment checkout via Cash App Pay.",
+    images: [
+      {
+        url: "/cashapp-logo.png",
+        width: 1024,
+        height: 1024,
+        alt: "Cash App Pay",
+        type: "image/png",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Cash App Pay",
+    description: "Secure payment checkout via Cash App Pay.",
+    images: ["/cashapp-logo.png"],
+  },
 };
+
+async function PayContent() {
+  await connection();
+  const env = process.env;
+  const initialPublishableKey =
+    env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"]?.trim() ||
+    env["STRIPE_PUBLISHABLE_KEY"]?.trim() ||
+    null;
+
+  return <CashAppCheckout initialPublishableKey={initialPublishableKey} />;
+}
 
 export default function PayPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#f4f6fa] flex items-center justify-center p-6">
-          <div className="flex flex-col items-center gap-3 text-slate-500">
-            <div className="w-8 h-8 border-2 border-slate-300 border-t-[#00d64f] rounded-full animate-spin" />
-            <span className="text-[13.5px] font-medium">
-              Loading Cash App Pay checkout...
-            </span>
-          </div>
-        </div>
-      }
-    >
-      <CashAppCheckout />
+    <Suspense fallback={<PayLoadingScreen />}>
+      <PayContent />
     </Suspense>
   );
 }

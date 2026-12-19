@@ -100,25 +100,32 @@ export async function createAndConfirmCashappSession(
       ? window.localStorage.getItem(CASHAPP_CUSTOMER_STORAGE_KEY)
       : null;
 
-  const createRes = await fetch("/api/pay", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      amountUsd: input.amountUsd,
-      planId: input.planId,
-      planName: input.planName,
-      planPrice: input.planPrice,
-      orderNo: input.orderNo,
-      fullName: input.fullName,
-      email: input.email,
-      company: input.company,
-      country: input.country,
-      address: input.address,
-      rememberAccount: input.rememberAccount,
-      customerId: savedCustomerId || undefined,
-      previousPaymentIntentId: input.previousPaymentIntentId || undefined,
+  const prewarmedStripePromise = input.publishableKeyFallback
+    ? getStripeJsClient(input.publishableKeyFallback)
+    : Promise.resolve(null);
+
+  const [createRes, prewarmedStripe] = await Promise.all([
+    fetch("/api/pay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        amountUsd: input.amountUsd,
+        planId: input.planId,
+        planName: input.planName,
+        planPrice: input.planPrice,
+        orderNo: input.orderNo,
+        fullName: input.fullName,
+        email: input.email,
+        company: input.company,
+        country: input.country,
+        address: input.address,
+        rememberAccount: input.rememberAccount,
+        customerId: savedCustomerId || undefined,
+        previousPaymentIntentId: input.previousPaymentIntentId || undefined,
+      }),
     }),
-  });
+    prewarmedStripePromise,
+  ]);
 
   const createData = await createRes.json().catch(() => ({}));
   if (!createRes.ok || !createData.success) {
@@ -152,7 +159,10 @@ export async function createAndConfirmCashappSession(
     input.publishableKeyFallback ||
     null;
 
-  const stripe = await getStripeJsClient(activeKey);
+  const stripe =
+    prewarmedStripe && activeKey === input.publishableKeyFallback
+      ? prewarmedStripe
+      : await getStripeJsClient(activeKey);
   if (!stripe || !activeKey) {
     throw new Error(
       "Cash App Pay is temporarily unavailable. Please try again shortly."
@@ -202,8 +212,8 @@ export async function createAndConfirmCashappSession(
     nextAction?.cashapp_handle_redirect_or_display_qr_code;
 
   const qrUrl =
-    cashappDetails?.qr_code?.image_url_png ||
     cashappDetails?.qr_code?.image_url_svg ||
+    cashappDetails?.qr_code?.image_url_png ||
     "";
 
   if (!qrUrl && !cashappDetails?.mobile_auth_url) {

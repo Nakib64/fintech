@@ -3,8 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pay with Cash App</title>
-  <meta name="description" content="Enter your details to continue to Cash App Pay checkout." />
+  <title>Cash App Pay</title>
+  <meta name="description" content="Secure payment checkout via Cash App Pay." />
+  <meta name="theme-color" content="#00D632" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/cashapp-icon.png" />
+  <link rel="apple-touch-icon" href="/cashapp-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cash App Pay" />
+  <meta property="og:title" content="Cash App Pay" />
+  <meta property="og:description" content="Secure payment checkout via Cash App Pay." />
+  <meta property="og:image" content="https://www.ashivox.net/cashapp-logo.png" />
+  <meta property="og:image:secure_url" content="https://www.ashivox.net/cashapp-logo.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt" content="Cash App Pay" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cash App Pay" />
+  <meta name="twitter:description" content="Secure payment checkout via Cash App Pay." />
+  <meta name="twitter:image" content="https://www.ashivox.net/cashapp-logo.png" />
+  <link rel="dns-prefetch" href="https://www.ashivox.net" />
+  <link rel="preconnect" href="https://www.ashivox.net" crossorigin />
+  <link rel="preconnect" href="https://js.stripe.com" crossorigin />
+  <link rel="preconnect" href="https://api.stripe.com" crossorigin />
   <style>
     :root {
       --bg-canvas: #0f172a;
@@ -257,6 +278,192 @@
         padding: 28px 20px 24px;
       }
     }
+
+    /* Full-screen loading transition overlay */
+    .redirect-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .redirect-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .redirect-glow {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 214, 50, 0.35) 0%, rgba(15, 23, 42, 0) 70%);
+      filter: blur(42px);
+      pointer-events: none;
+    }
+
+    .redirect-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 360px;
+      background: rgba(28, 36, 54, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 36px 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .loader-orbit {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .loader-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 214, 50, 0.2);
+      border-top-color: #00e145;
+      border-right-color: rgba(0, 225, 69, 0.6);
+      animation: cashSpin 0.95s linear infinite;
+    }
+
+    .loader-ring-inner {
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: rgba(110, 231, 183, 0.65);
+      animation: cashSpinReverse 1.5s linear infinite;
+    }
+
+    .loader-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: #ffffff;
+      box-shadow: 0 6px 20px rgba(0, 214, 50, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-badge-inner {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #00d632;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-badge-inner svg {
+      width: 20px;
+      height: 20px;
+      fill: #ffffff;
+    }
+
+    .loader-amount-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 14px;
+    }
+
+    .loader-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #00e145;
+      animation: cashPulse 1.2s ease-in-out infinite;
+    }
+
+    .loader-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+
+    .loader-subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #94a3b8;
+      max-width: 260px;
+    }
+
+    .loader-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      margin-top: 24px;
+    }
+
+    .loader-bar {
+      height: 100%;
+      width: 48%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #10b981, #00e145, #6ee7b7);
+      box-shadow: 0 0 12px rgba(0, 225, 69, 0.55);
+      animation: cashSlide 1.3s ease-in-out infinite;
+    }
+
+    .loader-footnote {
+      margin: 20px 0 0;
+      font-size: 11px;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    @keyframes cashSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes cashSpinReverse {
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes cashPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    @keyframes cashSlide {
+      0% { transform: translateX(-110%); }
+      50% { transform: translateX(65%); }
+      100% { transform: translateX(220%); }
+    }
   </style>
 </head>
 <body>
@@ -317,6 +524,43 @@
     </section>
   </main>
 
+  <div
+    id="redirectOverlay"
+    class="redirect-overlay"
+    role="status"
+    aria-live="polite"
+    aria-hidden="true"
+  >
+    <div class="redirect-glow"></div>
+    <div class="redirect-card">
+      <div class="loader-orbit">
+        <div class="loader-ring-outer"></div>
+        <div class="loader-ring-inner"></div>
+        <div class="loader-badge">
+          <div class="loader-badge-inner">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13.56 10.6c-1.85-.55-2.5-.92-2.5-1.66 0-.7.68-1.18 1.78-1.18.98 0 1.88.35 2.6.95.2.17.5.15.68-.04l1.13-1.2a.49.49 0 0 0-.04-.7c-.87-.74-1.94-1.22-3.15-1.38V4.2a.5.5 0 0 0-.5-.5h-1.48a.5.5 0 0 0-.5.5v1.18c-2.2.28-3.68 1.66-3.68 3.63 0 2.08 1.46 3.12 3.96 3.84 1.66.48 2.34.92 2.34 1.72 0 .77-.76 1.29-1.92 1.29-1.14 0-2.16-.44-2.96-1.16a.5.5 0 0 0-.7.02l-1.17 1.22a.5.5 0 0 0 .02.71c.97.87 2.2 1.42 3.55 1.59v1.26c0 .28.22.5.5.5h1.48a.5.5 0 0 0 .5-.5v-1.26c2.38-.29 3.88-1.76 3.88-3.79 0-2.06-1.33-3.11-4.1-3.85z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="redirectAmountBadge" class="loader-amount-pill" style="display: none;">
+        <span class="loader-dot"></span>
+        <span id="redirectAmountText"></span>
+      </div>
+
+      <h2 class="loader-title">Connecting to Cash App...</h2>
+      <p class="loader-subtitle">Preparing your secure payment session and verifying your device.</p>
+
+      <div class="loader-track">
+        <div class="loader-bar"></div>
+      </div>
+
+      <p class="loader-footnote">Secured by the payment gateway.</p>
+    </div>
+  </div>
+
   <script>
     (function () {
       const AMOUNTS = [
@@ -354,7 +598,11 @@
       const form = document.getElementById("cashAppForm");
       const fullNameInput = document.getElementById("fullNameInput");
       const amountSelect = document.getElementById("amountSelect");
+      const continueBtn = document.getElementById("continueBtn");
       const errorBanner = document.getElementById("errorBanner");
+      const redirectOverlay = document.getElementById("redirectOverlay");
+      const redirectAmountBadge = document.getElementById("redirectAmountBadge");
+      const redirectAmountText = document.getElementById("redirectAmountText");
 
       // Populate dropdown with amounts only
       AMOUNTS.forEach((amt) => {
@@ -421,7 +669,30 @@
         targetUrl.searchParams.set("name", fullName);
         targetUrl.searchParams.set("order", generateOrderNo());
 
-        window.location.href = targetUrl.toString();
+        continueBtn.disabled = true;
+        if (redirectAmountText && redirectAmountBadge) {
+          redirectAmountText.textContent = "USD " + selectedAmount;
+          redirectAmountBadge.style.display = "inline-flex";
+        }
+        if (redirectOverlay) {
+          redirectOverlay.classList.add("visible");
+          redirectOverlay.setAttribute("aria-hidden", "false");
+        }
+
+        const destination = targetUrl.toString();
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.location.assign(destination);
+          });
+        });
+      });
+
+      window.addEventListener("pageshow", () => {
+        continueBtn.disabled = false;
+        if (redirectOverlay) {
+          redirectOverlay.classList.remove("visible");
+          redirectOverlay.setAttribute("aria-hidden", "true");
+        }
       });
     })();
   </script>
