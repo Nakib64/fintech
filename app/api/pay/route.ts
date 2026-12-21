@@ -2,6 +2,11 @@ import { NextResponse, connection, after } from "next/server";
 import crypto from "crypto";
 import type Stripe from "stripe";
 import { findNearestLargerPlan, getPlanByNameOrId, Plan } from "../../lib/plans";
+import {
+  isUsIpAllowed,
+  US_ONLY_ERROR_CODE,
+  US_ONLY_ERROR_MESSAGE,
+} from "../../lib/geo";
 import { getStripeClient, getStripeConfig } from "../../lib/stripe";
 
 function generateNumericOrderNo(): string {
@@ -93,6 +98,23 @@ function classifyCashAppServerError(err: unknown): {
  */
 export async function GET(request: Request) {
   await connection();
+
+  if (!isUsIpAllowed(request.headers).allowed) {
+    return NextResponse.json(
+      {
+        errorCode: US_ONLY_ERROR_CODE,
+        error: US_ONLY_ERROR_MESSAGE,
+      },
+      {
+        status: 403,
+        headers: {
+          "Cache-Control": "no-store, private",
+          Vary: "x-vercel-ip-country",
+        },
+      }
+    );
+  }
+
   const url = new URL(request.url);
   const paymentIntentId = url.searchParams.get("payment_intent")?.trim();
 
@@ -159,6 +181,22 @@ export async function GET(request: Request) {
  * Supports safe cancellation of expired/unpaid prior intents during 10s desktop QR refresh.
  */
 export async function POST(request: Request) {
+  if (!isUsIpAllowed(request.headers).allowed) {
+    return NextResponse.json(
+      {
+        errorCode: US_ONLY_ERROR_CODE,
+        error: US_ONLY_ERROR_MESSAGE,
+      },
+      {
+        status: 403,
+        headers: {
+          "Cache-Control": "no-store, private",
+          Vary: "x-vercel-ip-country",
+        },
+      }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const {

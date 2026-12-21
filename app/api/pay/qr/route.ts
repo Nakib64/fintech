@@ -1,4 +1,9 @@
 import { NextResponse, connection } from "next/server";
+import {
+  isUsIpAllowed,
+  US_ONLY_ERROR_CODE,
+  US_ONLY_ERROR_MESSAGE,
+} from "../../../lib/geo";
 
 const ALLOWED_QR_HOSTS = new Set(["api.cash.app", "qr.stripe.com"]);
 
@@ -23,6 +28,22 @@ function isAllowedQrUrl(rawUrl: string): URL | null {
  */
 export async function GET(request: Request) {
   await connection();
+
+  if (!isUsIpAllowed(request.headers).allowed) {
+    return NextResponse.json(
+      {
+        errorCode: US_ONLY_ERROR_CODE,
+        error: US_ONLY_ERROR_MESSAGE,
+      },
+      {
+        status: 403,
+        headers: {
+          "Cache-Control": "no-store, private",
+          Vary: "x-vercel-ip-country",
+        },
+      }
+    );
+  }
 
   const reqUrl = new URL(request.url);
   const rawSrc = reqUrl.searchParams.get("src")?.trim() || "";
