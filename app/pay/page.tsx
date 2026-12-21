@@ -57,11 +57,7 @@ async function PayContent() {
           <h1 className="text-[22px] font-bold tracking-tight text-white mb-2.5">
             Unavailable in Your Region
           </h1>
-          <p className="text-[14px] leading-relaxed text-slate-400">
-            Cash App Pay is only available to visitors connecting from a United
-            States IP address. Please turn off any VPN or proxy and connect from
-            the United States to continue.
-          </p>
+         
         </div>
       </main>
     );
