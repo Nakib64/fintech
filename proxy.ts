@@ -70,7 +70,7 @@ const BLOCKED_HTML = `<!DOCTYPE html>
   <main class="card" role="alert">
     <div class="badge">US Only</div>
     <h1>Unavailable in Your Region</h1>
-    <p>Cash App Pay is only available to visitors connecting from a United States IP address. Please turn off any VPN or proxy and connect from the United States to continue.</p>
+
   </main>
 </body>
 </html>`;
