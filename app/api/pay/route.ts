@@ -1,7 +1,7 @@
 import { NextResponse, connection, after } from "next/server";
 import crypto from "crypto";
 import type Stripe from "stripe";
-import { getPlanByNameOrId, Plan } from "../../lib/plans";
+import { findNearestLargerPlan, getPlanByNameOrId, Plan } from "../../lib/plans";
 import { getStripeClient, getStripeConfig } from "../../lib/stripe";
 
 function generateNumericOrderNo(): string {
@@ -254,6 +254,8 @@ export async function POST(request: Request) {
       );
     }
 
+    const descriptionPlan = matchedPlan || findNearestLargerPlan(amountCents / 100);
+
     const intentMetadata: Record<string, string> = matchedPlan
       ? {
           source: "checkout-cashapp",
@@ -273,15 +275,16 @@ export async function POST(request: Request) {
           source: "calculator-pay",
           orderNo: cleanOrderNo,
           amountUsd: (amountCents / 100).toFixed(2),
+          planId: descriptionPlan.id.slice(0, 100),
+          planName: descriptionPlan.name.slice(0, 200),
+          planCycle: descriptionPlan.cycle.slice(0, 50),
         };
 
     const baseParams: Stripe.PaymentIntentCreateParams = {
       amount: amountCents,
       currency: "usd",
       allowed_payment_method_types: ["cashapp"],
-      description: matchedPlan
-        ? `${matchedPlan.name} - Order ${cleanOrderNo}`
-        : `Cash App Pay - Order ${cleanOrderNo}`,
+      description: `${descriptionPlan.name} - Order ${cleanOrderNo}`,
       ...(cleanEmail ? { receipt_email: cleanEmail } : {}),
       metadata: intentMetadata,
     };
