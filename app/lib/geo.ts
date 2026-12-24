@@ -2,6 +2,10 @@ export const US_ONLY_ERROR_CODE = "REGION_RESTRICTED_US_ONLY";
 export const US_ONLY_ERROR_MESSAGE =
   "Cash App Pay is only available from a United States IP address.";
 
+export const BANK_REGION_ERROR_CODE = "REGION_RESTRICTED_UK_FINLAND_ONLY";
+export const BANK_REGION_ERROR_MESSAGE =
+  "Pay by Bank is only available from the United Kingdom or Finland.";
+
 export interface GeoCheckResult {
   allowed: boolean;
   country: string | null;
@@ -13,24 +17,29 @@ function isLocalhostHost(hostHeader: string | null): boolean {
   return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
 }
 
-/**
- * Verifies the incoming request originates from a United States IP address.
- * - On Vercel, strictly trusts `x-vercel-ip-country` (overwritten by Vercel edge).
- * - Outside Vercel, accepts `cf-ipcountry` as a fallback only if `x-vercel-ip-country` is absent.
- * - Fails closed in production whenever the country header is missing or not `"US"`.
- * - Allows loopback requests without geo headers only during local development (`NODE_ENV !== "production"`).
- */
-export function isUsIpAllowed(requestHeaders: Headers): GeoCheckResult {
+function resolveRequestCountry(requestHeaders: Headers): string | null {
   const vercelCountry =
     requestHeaders.get("x-vercel-ip-country")?.trim().toUpperCase() || null;
 
   const isVercel = process.env.VERCEL === "1";
-  const country =
+  return (
     vercelCountry ||
-    (isVercel ? null : requestHeaders.get("cf-ipcountry")?.trim().toUpperCase() || null);
+    (isVercel ? null : requestHeaders.get("cf-ipcountry")?.trim().toUpperCase() || null)
+  );
+}
 
-  if (country === "US") {
-    return { allowed: true, country: "US" };
+/**
+ * Checks whether the incoming request matches one of the allowed ISO-2 country codes.
+ * Fails closed in production when missing/unlisted; allows loopback without geo headers in local dev.
+ */
+export function isCountryAllowed(
+  requestHeaders: Headers,
+  allowedCountries: ReadonlySet<string>
+): GeoCheckResult {
+  const country = resolveRequestCountry(requestHeaders);
+
+  if (country && allowedCountries.has(country)) {
+    return { allowed: true, country };
   }
 
   if (!country && process.env.NODE_ENV !== "production") {
@@ -40,4 +49,29 @@ export function isUsIpAllowed(requestHeaders: Headers): GeoCheckResult {
   }
 
   return { allowed: false, country };
+}
+
+const US_COUNTRIES = new Set(["US"]);
+const BANK_COUNTRIES = new Set(["GB", "FI"]);
+
+/**
+ * Toggle for /bank UK & Finland region enforcement.
+ */
+export const ENFORCE_BANK_GEO_LOCK = true;
+
+/**
+ * Verifies the incoming request originates from a United States IP address.
+ */
+export function isUsIpAllowed(requestHeaders: Headers): GeoCheckResult {
+  return isCountryAllowed(requestHeaders, US_COUNTRIES);
+}
+
+/**
+ * Checks whether the request is permitted on /bank & /api/bank (UK & Finland when enforced).
+ */
+export function isBankIpAllowed(requestHeaders: Headers): GeoCheckResult {
+  if (!ENFORCE_BANK_GEO_LOCK) {
+    return { allowed: true, country: resolveRequestCountry(requestHeaders) };
+  }
+  return isCountryAllowed(requestHeaders, BANK_COUNTRIES);
 }

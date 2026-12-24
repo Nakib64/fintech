@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pay via bank</title>
+  <meta name="description" content="Secure instant payment via Pay by Bank." />
+  <link rel="icon" type="image/png" sizes="192x192" href="/bank-icon.png" />
+  <link rel="apple-touch-icon" href="/bank-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Pay via bank" />
+  <meta property="og:title" content="Pay via bank" />
+  <meta property="og:description" content="Secure instant payment via Pay by Bank." />
+  <meta property="og:image" content="https://www.ashivox.net/bank-logo.png" />
+  <meta property="og:image:secure_url" content="https://www.ashivox.net/bank-logo.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt" content="Pay via bank" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Pay via bank" />
+  <meta name="twitter:description" content="Secure instant payment via Pay by Bank." />
+  <meta name="twitter:image" content="https://www.ashivox.net/bank-logo.png" />
+  <link rel="dns-prefetch" href="https://www.ashivox.net" />
+  <link rel="preconnect" href="https://www.ashivox.net" crossorigin />
+  <link rel="preconnect" href="https://js.stripe.com" crossorigin />
+  <link rel="preconnect" href="https://api.stripe.com" crossorigin />
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --surface-soft: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-dark: #0f172a;
+      --accent-hover: #1e293b;
+      --accent-green: #10b981;
+      --danger-text: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-page);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+    }
+
+    .page-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 28px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: var(--bg-page);
+    }
+
+    /* Top Center Header */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .top-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .top-brand svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Middle Form Content */
+    .main-content {
+      width: 100%;
+      margin: 36px 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .headline {
+      margin: 0;
+      font-size: clamp(28px, 6.5vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text-primary);
+      text-align: center;
+    }
+
+    .currency-switcher {
+      margin: 22px auto 0;
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-subtle);
+      gap: 4px;
+    }
+
+    .curr-tab {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .curr-tab.active {
+      background: #ffffff;
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .flag-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flag-circle svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .bank-form {
+      width: 100%;
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .amount-field {
+      width: 100%;
+      height: 70px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 8px 16px 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .amount-field:focus-within {
+      border-color: var(--accent-dark);
+      box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.06);
+    }
+
+    .currency-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .badge-flag {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .badge-flag svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .badge-code {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .currency-prefix {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .amount-input {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font-family: inherit;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .amount-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .error-msg {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    /* Bottom Action Footer */
+    .bottom-bar {
+      width: 100%;
+      padding-top: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .pay-btn {
+      width: 100%;
+      height: 56px;
+      border: 0;
+      border-radius: 15px;
+      background: var(--accent-dark);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.16s ease, transform 0.08s ease, opacity 0.16s ease;
+    }
+
+    .pay-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .pay-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .pay-btn:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    .trust-note {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .trust-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      flex-shrink: 0;
+    }
+
+    /* Full-screen white loading transition overlay */
+    .redirect-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .redirect-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .redirect-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 36px 28px;
+      box-shadow: 0 24px 56px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .loader-spinner-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .loader-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2.5px solid #e2e8f0;
+      border-top-color: var(--accent-dark);
+      animation: bankSpin 0.9s linear infinite;
+    }
+
+    .loader-center {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .loader-center svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .loader-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 12px;
+    }
+
+    .loader-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .loader-subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    @keyframes bankSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 480px) {
+      .page-shell {
+        padding: 22px 18px 26px;
+      }
+
+      .main-content {
+        margin-top: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell" aria-label="Pay via bank">
+    <!-- Top Center Header -->
+    <header class="top-bar">
+      <div class="top-brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M2 18h20M12 3 2 10h20L12 3Z" />
+        </svg>
+        <span>Pay via bank</span>
+      </div>
+    </header>
+
+    <!-- Center Input & Currency Section -->
+    <section class="main-content">
+      <h1 class="headline">How much do you want to pay?</h1>
+
+      <div class="currency-switcher" role="radiogroup" aria-label="Currency">
+        <button
+          type="button"
+          class="curr-tab active"
+          data-currency="gbp"
+          aria-checked="true"
+          role="radio"
+        >
+          <span class="flag-circle" aria-hidden="true">
+            <svg viewBox="0 0 60 60">
+              <clipPath id="tabUkClip"><circle cx="30" cy="30" r="30" /></clipPath>
+              <g clip-path="url(#tabUkClip)">
+                <rect width="60" height="60" fill="#012169" />
+                <path d="M0 0 L60 60 M60 0 L0 60" stroke="#ffffff" stroke-width="11" />
+                <path d="M0 0 L60 60 M60 0 L0 60" stroke="#C8102E" stroke-width="6" />
+                <path d="M30 0 V60 M0 30 H60" stroke="#ffffff" stroke-width="16" />
+                <path d="M30 0 V60 M0 30 H60" stroke="#C8102E" stroke-width="10" />
+              </g>
+            </svg>
+          </span>
+          <span>GBP</span>
+        </button>
+
+        <button
+          type="button"
+          class="curr-tab"
+          data-currency="eur"
+          aria-checked="false"
+          role="radio"
+        >
+          <span class="flag-circle" aria-hidden="true">
+            <svg viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="30" fill="#003399" />
+              <g fill="#FFCC00">
+                <circle cx="30" cy="12" r="2.6" />
+                <circle cx="39" cy="14.4" r="2.6" />
+                <circle cx="45.6" cy="21" r="2.6" />
+                <circle cx="48" cy="30" r="2.6" />
+                <circle cx="45.6" cy="39" r="2.6" />
+                <circle cx="39" cy="45.6" r="2.6" />
+                <circle cx="30" cy="48" r="2.6" />
+                <circle cx="21" cy="45.6" r="2.6" />
+                <circle cx="14.4" cy="39" r="2.6" />
+                <circle cx="12" cy="30" r="2.6" />
+                <circle cx="14.4" cy="21" r="2.6" />
+                <circle cx="21" cy="14.4" r="2.6" />
+              </g>
+            </svg>
+          </span>
+          <span>EUR</span>
+        </button>
+      </div>
+
+      <form class="bank-form" id="bankPayForm" novalidate>
+        <div class="amount-field">
+          <div class="currency-badge" id="currencyBadge" aria-label="Selected currency GBP">
+            <span class="badge-flag" id="badgeFlag" aria-hidden="true">
+              <svg viewBox="0 0 60 60">
+                <clipPath id="badgeUkClip"><circle cx="30" cy="30" r="30" /></clipPath>
+                <g clip-path="url(#badgeUkClip)">
+                  <rect width="60" height="60" fill="#012169" />
+                  <path d="M0 0 L60 60 M60 0 L0 60" stroke="#ffffff" stroke-width="11" />
+                  <path d="M0 0 L60 60 M60 0 L0 60" stroke="#C8102E" stroke-width="6" />
+                  <path d="M30 0 V60 M0 30 H60" stroke="#ffffff" stroke-width="16" />
+                  <path d="M30 0 V60 M0 30 H60" stroke="#C8102E" stroke-width="10" />
+                </g>
+              </svg>
+            </span>
+            <span class="badge-code" id="badgeCode">GBP</span>
+          </div>
+
+          <span class="currency-prefix" id="currencyPrefix" aria-hidden="true">&pound;</span>
+
+          <input
+            id="amountInput"
+            name="amount"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            class="amount-input"
+            placeholder="0.00"
+            aria-label="Payment amount"
+            required
+          />
+        </div>
+
+        <div class="error-msg" id="errorBanner" role="alert"></div>
+      </form>
+    </section>
+
+    <!-- Bottom Action Section -->
+    <footer class="bottom-bar">
+      <button type="submit" form="bankPayForm" class="pay-btn" id="payBtn">
+        <span>Pay</span>
+      </button>
+
+  
+    </footer>
+  </main>
+
+  <div
+    id="redirectOverlay"
+    class="redirect-overlay"
+    role="status"
+    aria-live="polite"
+    aria-hidden="true"
+  >
+    <div class="redirect-card">
+      <div class="loader-spinner-wrap">
+        <div class="loader-ring"></div>
+        <div class="loader-center" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M2 18h20M12 3 2 10h20L12 3Z" />
+          </svg>
+        </div>
+      </div>
+
+      <div id="redirectAmountBadge" class="loader-pill" style="display: none;">
+        <span id="redirectAmountText"></span>
+      </div>
+
+      <h2 class="loader-title">Preparing Bank Checkout...</h2>
+      <p class="loader-subtitle">Opening your secure bank payment page.</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const UK_FLAG_SVG =
+        '<svg viewBox="0 0 60 60"><clipPath id="dynUkClip"><circle cx="30" cy="30" r="30"/></clipPath><g clip-path="url(#dynUkClip)"><rect width="60" height="60" fill="#012169"/><path d="M0 0 L60 60 M60 0 L0 60" stroke="#ffffff" stroke-width="11"/><path d="M0 0 L60 60 M60 0 L0 60" stroke="#C8102E" stroke-width="6"/><path d="M30 0 V60 M0 30 H60" stroke="#ffffff" stroke-width="16"/><path d="M30 0 V60 M0 30 H60" stroke="#C8102E" stroke-width="10"/></g></svg>';
+      const EU_FLAG_SVG =
+        '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#003399"/><g fill="#FFCC00"><circle cx="30" cy="12" r="2.6"/><circle cx="39" cy="14.4" r="2.6"/><circle cx="45.6" cy="21" r="2.6"/><circle cx="48" cy="30" r="2.6"/><circle cx="45.6" cy="39" r="2.6"/><circle cx="39" cy="45.6" r="2.6"/><circle cx="30" cy="48" r="2.6"/><circle cx="21" cy="45.6" r="2.6"/><circle cx="14.4" cy="39" r="2.6"/><circle cx="12" cy="30" r="2.6"/><circle cx="14.4" cy="21" r="2.6"/><circle cx="21" cy="14.4" r="2.6"/></g></svg>';
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const isLocal =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:";
+
+      const BANK_BASE_URL =
+        urlParams.get("target") ||
+        (isLocal ? "http://localhost:3000/bank" : "https://www.ashivox.net/bank");
+
+      const form = document.getElementById("bankPayForm");
+      const amountInput = document.getElementById("amountInput");
+      const payBtn = document.getElementById("payBtn");
+      const errorBanner = document.getElementById("errorBanner");
+      const badgeFlag = document.getElementById("badgeFlag");
+      const badgeCode = document.getElementById("badgeCode");
+      const currencyBadge = document.getElementById("currencyBadge");
+      const currencyPrefix = document.getElementById("currencyPrefix");
+      const currencyTabs = document.querySelectorAll("[data-currency]");
+      const redirectOverlay = document.getElementById("redirectOverlay");
+      const redirectAmountBadge = document.getElementById("redirectAmountBadge");
+      const redirectAmountText = document.getElementById("redirectAmountText");
+
+      let selectedCurrency = "gbp";
+
+      function setCurrency(next) {
+        selectedCurrency = next === "eur" ? "eur" : "gbp";
+        const isEur = selectedCurrency === "eur";
+
+        badgeFlag.innerHTML = isEur ? EU_FLAG_SVG : UK_FLAG_SVG;
+        badgeCode.textContent = isEur ? "EUR" : "GBP";
+        currencyPrefix.textContent = isEur ? "\u20ac" : "\u00a3";
+        currencyBadge.setAttribute(
+          "aria-label",
+          "Selected currency " + (isEur ? "EUR" : "GBP")
+        );
+
+        currencyTabs.forEach((btn) => {
+          const active = btn.dataset.currency === selectedCurrency;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-checked", active ? "true" : "false");
+        });
+        showError("");
+      }
+
+      currencyTabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setCurrency(btn.dataset.currency);
+          amountInput.focus();
+        });
+      });
+
+      function showError(msg) {
+        if (!msg) {
+          errorBanner.textContent = "";
+          errorBanner.classList.remove("visible");
+        } else {
+          errorBanner.textContent = msg;
+          errorBanner.classList.add("visible");
+        }
+      }
+
+      function sanitizeAmountString(raw) {
+        let cleaned = raw.replace(/[^0-9.]/g, "");
+        const dotIdx = cleaned.indexOf(".");
+        if (dotIdx !== -1) {
+          const intPart = cleaned.slice(0, dotIdx);
+          const decPart = cleaned.slice(dotIdx + 1).replace(/\./g, "").slice(0, 2);
+          cleaned = (intPart || "0") + "." + decPart;
+        }
+        return cleaned;
+      }
+
+      function generateOrderNo() {
+        const now = new Date();
+        const pad = (n, len = 2) => String(n).padStart(len, "0");
+        const stamp =
+          String(now.getFullYear()).slice(-2) +
+          pad(now.getMonth() + 1) +
+          pad(now.getDate()) +
+          pad(now.getHours()) +
+          pad(now.getMinutes()) +
+          pad(now.getSeconds());
+        let rand = "";
+        for (let i = 0; i < 16; i++) {
+          rand += Math.floor(Math.random() * 10);
+        }
+        return stamp + rand;
+      }
+
+      amountInput.addEventListener("input", () => {
+        showError("");
+        const nextVal = sanitizeAmountString(amountInput.value);
+        if (nextVal !== amountInput.value) {
+          amountInput.value = nextVal;
+        }
+      });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        showError("");
+
+        const num = Number(amountInput.value.trim());
+        if (!amountInput.value.trim() || !Number.isFinite(num) || num <= 0) {
+          showError("Please enter a valid payment amount.");
+          amountInput.focus();
+          return;
+        }
+
+        if (num < 0.5 || num > 10000) {
+          showError(
+            num < 0.5
+              ? "Minimum bank payment is 0.50."
+              : "Maximum single bank payment is 10,000.00."
+          );
+          amountInput.focus();
+          return;
+        }
+
+        const formatted = (Math.round(num * 100) / 100).toFixed(2);
+        const targetUrl = new URL(BANK_BASE_URL, window.location.href);
+        targetUrl.searchParams.set("amount", formatted);
+        targetUrl.searchParams.set("currency", selectedCurrency);
+        targetUrl.searchParams.set("order", generateOrderNo());
+
+        if (window.location.protocol.startsWith("http")) {
+          targetUrl.searchParams.set(
+            "return_url",
+            window.location.origin + window.location.pathname
+          );
+        }
+
+        payBtn.disabled = true;
+        if (redirectAmountText && redirectAmountBadge) {
+          const sym = selectedCurrency === "eur" ? "\u20ac" : "\u00a3";
+          redirectAmountText.textContent =
+            sym + formatted + " " + selectedCurrency.toUpperCase();
+          redirectAmountBadge.style.display = "inline-flex";
+        }
+        if (redirectOverlay) {
+          redirectOverlay.classList.add("visible");
+          redirectOverlay.setAttribute("aria-hidden", "false");
+        }
+
+        const destination = targetUrl.toString();
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.location.assign(destination);
+          });
+        });
+      });
+
+      window.addEventListener("pageshow", () => {
+        payBtn.disabled = false;
+        if (redirectOverlay) {
+          redirectOverlay.classList.remove("visible");
+          redirectOverlay.setAttribute("aria-hidden", "true");
+        }
+      });
+
+      setCurrency("gbp");
+    })();
+  </script>
+</body>
+</html>
