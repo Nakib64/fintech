@@ -2,9 +2,9 @@ export const US_ONLY_ERROR_CODE = "REGION_RESTRICTED_US_ONLY";
 export const US_ONLY_ERROR_MESSAGE =
   "Cash App Pay is only available from a United States IP address.";
 
-export const BANK_REGION_ERROR_CODE = "REGION_RESTRICTED_UK_FINLAND_ONLY";
+export const BANK_REGION_ERROR_CODE = "REGION_RESTRICTED_BANK_COUNTRIES";
 export const BANK_REGION_ERROR_MESSAGE =
-  "Pay by Bank is only available from the United Kingdom or Finland.";
+  "Pay by Bank is only available from the United Kingdom, Finland, or Ireland.";
 
 export interface GeoCheckResult {
   allowed: boolean;
@@ -52,10 +52,10 @@ export function isCountryAllowed(
 }
 
 const US_COUNTRIES = new Set(["US"]);
-const BANK_COUNTRIES = new Set(["GB", "FI"]);
+const BANK_COUNTRIES = new Set(["GB", "FI", "IE"]);
 
 /**
- * Toggle for /bank UK & Finland region enforcement.
+ * Toggle for /bank UK, Finland & Ireland region enforcement.
  */
 export const ENFORCE_BANK_GEO_LOCK = true;
 
@@ -67,7 +67,7 @@ export function isUsIpAllowed(requestHeaders: Headers): GeoCheckResult {
 }
 
 /**
- * Checks whether the request is permitted on /bank & /api/bank (UK & Finland when enforced).
+ * Checks whether the request is permitted on /bank & /api/bank (UK, Finland & Ireland when enforced).
  */
 export function isBankIpAllowed(requestHeaders: Headers): GeoCheckResult {
   if (!ENFORCE_BANK_GEO_LOCK) {

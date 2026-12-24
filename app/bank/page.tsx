@@ -51,17 +51,10 @@ async function BankContent() {
         role="alert"
       >
         <div className="w-full max-w-[400px] bg-white border border-slate-200 rounded-[22px] px-7 py-9 text-center shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
-          <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-[11.5px] font-bold uppercase tracking-wider mb-4">
-            UK &amp; Finland Only
-          </div>
+          
           <h1 className="text-[22px] font-bold tracking-tight text-slate-900 mb-2.5">
             Unavailable in Your Region
           </h1>
-          <p className="text-[14px] leading-relaxed text-slate-600">
-            Pay by Bank is only available to visitors connecting from the United
-            Kingdom or Finland. Please disable any VPN or proxy and connect from
-            a supported region to continue.
-          </p>
         </div>
       </main>
     );

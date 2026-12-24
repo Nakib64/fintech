@@ -102,7 +102,7 @@ function normalizeBankCurrency(rawCurrency: unknown): "gbp" | "eur" {
 
 /**
  * GET /api/bank
- * - Locked strictly to UK (GB) & Finland (FI) IP addresses.
+ * - Locked strictly to UK (GB), Finland (FI), & Ireland (IE) IP addresses.
  * - Without ?payment_intent: returns public gateway readiness and region currency.
  * - With ?payment_intent=pi_...: polls settlement status after bank redirect return.
  */
@@ -186,8 +186,8 @@ export async function GET(request: Request) {
 
 /**
  * POST /api/bank
- * Locked strictly to UK (GB) & Finland (FI) IP addresses.
- * Creates a single-use `pay_by_bank` PaymentIntent in GBP (UK) or EUR (Finland)
+ * Locked strictly to UK (GB), Finland (FI), & Ireland (IE) IP addresses.
+ * Creates a single-use `pay_by_bank` PaymentIntent in GBP (UK) or EUR (Finland/Ireland)
  * with amount-matched service description and zero Stripe UI leakage.
  */
 export async function POST(request: Request) {

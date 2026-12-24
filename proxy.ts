@@ -5,9 +5,9 @@ const US_ONLY_ERROR_CODE = "REGION_RESTRICTED_US_ONLY";
 const US_ONLY_ERROR_MESSAGE =
   "Cash App Pay is only available from a United States IP address.";
 
-const BANK_REGION_ERROR_CODE = "REGION_RESTRICTED_UK_FINLAND_ONLY";
+const BANK_REGION_ERROR_CODE = "REGION_RESTRICTED_BANK_COUNTRIES";
 const BANK_REGION_ERROR_MESSAGE =
-  "Pay by Bank is only available from the United Kingdom or Finland.";
+  "Pay by Bank is only available from the United Kingdom, Finland, or Ireland.";
 const ENFORCE_BANK_GEO_LOCK = true;
 
 const BANK_BLOCKED_HTML = `<!DOCTYPE html>
@@ -157,7 +157,7 @@ function isLocalhostHost(hostHeader: string | null): boolean {
 /**
  * Self-contained Next.js Proxy enforcing region access controls:
  * - `/pay` & `/api/pay`: US IPs only.
- * - `/bank` & `/api/bank`: UK (GB) & Finland (FI) IPs only.
+ * - `/bank` & `/api/bank`: UK (GB), Finland (FI), & Ireland (IE) IPs only.
  */
 export function proxy(request: NextRequest) {
   const vercelCountry =
@@ -186,7 +186,13 @@ export function proxy(request: NextRequest) {
   };
 
   if (isBankRoute) {
-    if (!ENFORCE_BANK_GEO_LOCK || country === "GB" || country === "FI" || isLocalDev) {
+    if (
+      !ENFORCE_BANK_GEO_LOCK ||
+      country === "GB" ||
+      country === "FI" ||
+      country === "IE" ||
+      isLocalDev
+    ) {
       return NextResponse.next();
     }
 
