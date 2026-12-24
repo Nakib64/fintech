@@ -73,9 +73,7 @@ const BANK_BLOCKED_HTML = `<!DOCTYPE html>
 </head>
 <body>
   <main class="card" role="alert">
-    <div class="badge">UK &amp; Finland Only</div>
     <h1>Unavailable in Your Region</h1>
-    <p>Pay by Bank is only available to visitors connecting from the United Kingdom or Finland. Please disable any VPN or proxy and connect from a supported region to continue.</p>
   </main>
 </body>
 </html>`;
