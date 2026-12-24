@@ -46,17 +46,7 @@ async function BankContent() {
 
   if (!geo.allowed) {
     return (
-      <main
-        className="min-h-screen w-full bg-[#f8fafc] text-slate-900 flex items-center justify-center p-6"
-        role="alert"
-      >
-        <div className="w-full max-w-[400px] bg-white border border-slate-200 rounded-[22px] px-7 py-9 text-center shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
-          
-          <h1 className="text-[22px] font-bold tracking-tight text-slate-900 mb-2.5">
-            Unavailable in Your Region
-          </h1>
-        </div>
-      </main>
+  <></>
     );
   }
 
