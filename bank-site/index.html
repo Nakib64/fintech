@@ -716,12 +716,28 @@
         }
       });
 
+      // Whole numbers automatically add .99 at checkout (e.g. 10 -> 10.99).
+      // Explicit non-zero cents (e.g. 12.50) remain as entered.
+      function resolveCheckoutAmount(rawValue) {
+        const trimmed = rawValue.trim();
+        if (!trimmed) return 0;
+        const num = parseFloat(trimmed);
+        if (!Number.isFinite(num) || num <= 0) return 0;
+
+        const parts = trimmed.split(".");
+        const hasExplicitNonZeroCents =
+          parts.length === 2 && parts[1].length > 0 && Number(parts[1]) > 0;
+
+        const resolved = hasExplicitNonZeroCents ? num : Math.trunc(num) + 0.99;
+        return Math.round(resolved * 100) / 100;
+      }
+
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         showError("");
 
-        const num = Number(amountInput.value.trim());
-        if (!amountInput.value.trim() || !Number.isFinite(num) || num <= 0) {
+        const num = resolveCheckoutAmount(amountInput.value);
+        if (!Number.isFinite(num) || num <= 0) {
           showError("Please enter a valid payment amount.");
           amountInput.focus();
           return;
